@@ -1,0 +1,1382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portafolio | Fernant Programming — José Fernando García Quintero</title>
+    
+    <!-- Tailwind CSS para utilidades de layout, tipografía y responsividad -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Playfair Display (Editorial/Libro), Inter (UI limpia), JetBrains Mono (Código/Técnico) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons para iconografía elegante y nítida -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        /* ==========================================================================
+           VARIABLES Y CONFIGURACIÓN DE ESTÉTICA EDITORIAL / LIBRO FÍSICO
+           ========================================================================== */
+        :root {
+            --bg-desk: #161514;
+            --bg-desk-accent: #24211e;
+            --cover-leather: #1c1917;
+            --cover-leather-light: #292524;
+            --gold-foil: #d4a359;
+            --gold-foil-bright: #f3ce8a;
+            --copper-accent: #b86b35;
+            --paper-base: #faf6ee;
+            --paper-warm: #f3ece0;
+            --paper-edge: #e2d8c5;
+            --ink-primary: #1f1d1a;
+            --ink-secondary: #57524a;
+            --ink-muted: #8c8478;
+            
+            /* Dimensiones dinámicas del libro */
+            --book-width: min(92vw, 1060px);
+            --book-height: min(78vh, 680px);
+            --flip-duration: 0.85s;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 40%, var(--bg-desk-accent) 0%, var(--bg-desk) 85%);
+            color: var(--ink-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Textura sutil de escritorio de madera/cuero oscuro */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+            background-size: 24px 24px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .font-serif-editorial {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ==========================================================================
+           ESCENARIO 3D Y CONTENEDOR DEL LIBRO
+           ========================================================================== */
+        .scene-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            perspective: 2400px;
+        }
+
+        /* Contenedor principal del libro: En escritorio mide el ancho de 2 páginas abiertas */
+        .book-stage {
+            position: relative;
+            width: var(--book-width);
+            height: var(--book-height);
+            transition: transform 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+            transform-style: preserve-3d;
+        }
+
+        /* Centrado inteligente cuando el libro está cerrado en portada o contraportada */
+        @media (min-width: 768px) {
+            .book-stage.state-closed-front {
+                transform: translateX(-25%);
+            }
+            .book-stage.state-closed-back {
+                transform: translateX(25%);
+            }
+        }
+
+        /* El libro físico (mitad derecha actúa como eje de rotación central / lomo) */
+        .book {
+            position: relative;
+            width: 50%;
+            height: 100%;
+            left: 50%;
+            transform-style: preserve-3d;
+        }
+
+        /* ==========================================================================
+           HOJAS (SHEETS) Y CARAS (ANVERSO / REVERSO)
+           ========================================================================== */
+        .sheet {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform var(--flip-duration) cubic-bezier(0.645, 0.045, 0.355, 1);
+            cursor: pointer;
+        }
+
+        .sheet.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        /* Caras frontal (derecha) y trasera (izquierda al voltear) */
+        .face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .face-front {
+            border-radius: 3px 16px 16px 3px;
+            background-color: var(--paper-base);
+            box-shadow: 
+                inset 16px 0 28px -12px rgba(24, 20, 15, 0.22),
+                inset -2px 0 4px rgba(0, 0, 0, 0.06),
+                4px 8px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .face-back {
+            transform: rotateY(180deg);
+            border-radius: 16px 3px 3px 16px;
+            background-color: var(--paper-base);
+            box-shadow: 
+                inset -16px 0 28px -12px rgba(24, 20, 15, 0.22),
+                inset 2px 0 4px rgba(0, 0, 0, 0.06),
+                -4px 8px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Textura granulada sutil de papel algodón */
+        .paper-texture {
+            background-image: 
+                radial-gradient(rgba(139, 115, 85, 0.06) 1px, transparent 0),
+                linear-gradient(to right, rgba(0,0,0,0.03) 0%, transparent 6%, transparent 94%, rgba(0,0,0,0.02) 100%);
+            background-size: 16px 16px, 100% 100%;
+        }
+
+        /* Pliegue realista del lomo en páginas interiores */
+        .face-front.paper-page::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 28px;
+            background: linear-gradient(to right, rgba(30, 24, 18, 0.16), rgba(30, 24, 18, 0.04) 45%, transparent);
+            pointer-events: none;
+        }
+
+        .face-back.paper-page::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: 0;
+            width: 28px;
+            background: linear-gradient(to left, rgba(30, 24, 18, 0.16), rgba(30, 24, 18, 0.04) 45%, transparent);
+            pointer-events: none;
+        }
+
+        /* Borde simulado de grosor de hojas apiladas */
+        .face-front.paper-page {
+            border-right: 3px solid var(--paper-edge);
+        }
+        .face-back.paper-page {
+            border-left: 3px solid var(--paper-edge);
+        }
+
+        /* ==========================================================================
+           TAPA DURA (PORTADA Y CONTRAPORTADA EN CUERO / TELA OSCURA Y ORO)
+           ========================================================================== */
+        .hardcover {
+            background: linear-gradient(145deg, #26221f 0%, #171513 55%, #110f0e 100%);
+            color: var(--gold-foil);
+            border: 1px solid rgba(212, 163, 89, 0.25);
+        }
+
+        /* Textura micro-grabada tipo cuero editorial */
+        .hardcover::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(212, 163, 89, 0.07) 1px, transparent 0);
+            background-size: 6px 6px;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        /* Hendidura del lomo en la tapa */
+        .cover-spine-crease {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 18px;
+            background: linear-gradient(to right, rgba(0,0,0,0.6), rgba(255,255,255,0.06) 45%, rgba(0,0,0,0.45));
+            z-index: 5;
+        }
+
+        .gold-border-frame {
+            border: 1.5px solid rgba(212, 163, 89, 0.45);
+            box-shadow: inset 0 0 0 4px rgba(23, 21, 19, 0.8), inset 0 0 0 5px rgba(212, 163, 89, 0.22);
+        }
+
+        .gold-text-foil {
+            background: linear-gradient(135deg, #f5d696 0%, #d4a359 45%, #b57c34 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Guardas interiores de la tapa (papel oscuro marmolado/texturizado) */
+        .endpaper {
+            background: linear-gradient(135deg, #25211d 0%, #1b1815 100%);
+            color: #e7dfd3;
+        }
+
+        /* ==========================================================================
+           PESTAÑAS / MARCADORES LATERALES DE NAVEGACIÓN (BOOKMARKS)
+           ========================================================================== */
+        .bookmarks-rail {
+            position: absolute;
+            top: 28px;
+            right: -34px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 5;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .bookmark-tab {
+            width: 38px;
+            height: 36px;
+            border-radius: 0 8px 8px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 0.85rem;
+            box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.35);
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-left: none;
+        }
+
+        .bookmark-tab:hover {
+            width: 46px;
+            transform: translateX(4px);
+        }
+
+        .bookmark-tab.active {
+            width: 48px;
+            transform: translateX(6px);
+            box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.5);
+            outline: 2px solid var(--gold-foil);
+        }
+
+        /* Tooltip elegante en pestañas */
+        .bookmark-tab .tab-tooltip {
+            position: absolute;
+            left: 54px;
+            background: #1c1917;
+            color: #faf6ee;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 500;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(-6px);
+            transition: all 0.2s ease;
+            border: 1px solid rgba(212, 163, 89, 0.35);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .bookmark-tab:hover .tab-tooltip {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* ==========================================================================
+           SCROLL INTERNO LIMPIO EN PÁGINAS CON MUCHO CONTENIDO
+           ========================================================================== */
+        .page-scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(140, 132, 120, 0.35) transparent;
+        }
+
+        .page-scroll-area::-webkit-scrollbar {
+            width: 4px;
+        }
+        .page-scroll-area::-webkit-scrollbar-thumb {
+            background-color: rgba(140, 132, 120, 0.35);
+            border-radius: 9999px;
+        }
+
+        /* Evitar que hacer clic en botones/inputs/enlaces dentro de la página voltee la hoja */
+        .interactive-zone {
+            cursor: auto;
+        }
+
+        /* ==========================================================================
+           ADAPTACIÓN RESPONSIVA PARA MÓVILES (VISTA DE UNA SOLA PÁGINA)
+           ========================================================================== */
+        @media (max-width: 767px) {
+            :root {
+                --book-width: 92vw;
+                --book-height: 74vh;
+            }
+
+            .book-stage {
+                transform: none !important;
+            }
+
+            /* En móvil el libro ocupa el 100% del contenedor (1 página a la vez) */
+            .book {
+                width: 100%;
+                left: 0;
+            }
+
+            .bookmarks-rail {
+                top: auto;
+                bottom: -36px;
+                right: 12px;
+                left: 12px;
+                flex-direction: row;
+                justify-content: center;
+                gap: 6px;
+            }
+
+            .bookmark-tab {
+                width: 34px;
+                height: 32px;
+                border-radius: 0 0 8px 8px;
+                border-left: 1px solid rgba(255,255,255,0.15);
+                border-top: none;
+            }
+
+            .bookmark-tab:hover,
+            .bookmark-tab.active {
+                width: 34px;
+                height: 38px;
+                transform: translateY(4px);
+            }
+
+            .bookmark-tab .tab-tooltip {
+                display: none;
+            }
+        }
+
+        /* Modo lectura ampliado */
+        body.reading-mode .top-header {
+            opacity: 0;
+            pointer-events: none;
+            height: 0;
+            overflow: hidden;
+            padding: 0;
+        }
+        body.reading-mode {
+            --book-width: min(96vw, 1200px);
+            --book-height: min(85vh, 760px);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======================================================================
+         BARRA SUPERIOR DISCRETA (TÍTULO Y AYUDA RÁPIDA)
+         ====================================================================== -->
+    <header class="top-header w-full max-w-6xl mx-auto px-4 pt-3 pb-1 flex items-center justify-between text-stone-300 z-20 transition-all duration-300">
+        <div class="flex items-center gap-2.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b]"></span>
+            <span class="text-xs sm:text-sm font-medium tracking-wide text-stone-300">
+                Fernant Programming <span class="text-stone-500 mx-1">•</span> <span class="text-stone-400 hidden sm:inline">Edición Interactiva 2026</span>
+            </span>
+        </div>
+        <div class="flex items-center gap-3 text-xs text-stone-400">
+            <span class="hidden md:flex items-center gap-1.5 bg-stone-900/70 border border-stone-800 px-2.5 py-1 rounded-full">
+                <i class="ph ph-hand-tap text-amber-400"></i> Haz clic en las páginas o usa <kbd class="px-1.5 py-0.5 bg-stone-800 rounded text-stone-200 font-mono text-[10px]">←</kbd> <kbd class="px-1.5 py-0.5 bg-stone-800 rounded text-stone-200 font-mono text-[10px]">→</kbd>
+            </span>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         ESCENARIO 3D DEL LIBRO INTERACTIVO
+         ====================================================================== -->
+    <main class="scene-wrapper" id="sceneWrapper">
+        <div class="book-stage state-closed-front" id="bookStage">
+            
+            <!-- PESTAÑAS LATERALES DE NAVEGACIÓN (BOOKMARKS) -->
+            <nav class="bookmarks-rail" id="bookmarksRail" aria-label="Marcadores de capítulos">
+                <button class="bookmark-tab bg-stone-800 active" data-target-spread="0" title="Portada">
+                    <i class="ph-fill ph-book-bookmark"></i>
+                    <span class="tab-tooltip">Portada</span>
+                </button>
+                <button class="bookmark-tab bg-amber-700" data-target-spread="1" title="Sobre Mí & Índice">
+                    <i class="ph-fill ph-user-focus"></i>
+                    <span class="tab-tooltip">Cap. I — Sobre Mí</span>
+                </button>
+                <button class="bookmark-tab bg-emerald-800" data-target-spread="1" title="Stack Tecnológico">
+                    <i class="ph-fill ph-cpu"></i>
+                    <span class="tab-tooltip">Cap. II — Stack Tech</span>
+                </button>
+                <button class="bookmark-tab bg-sky-800" data-target-spread="2" title="Proyecto: Lavandería ANGY">
+                    <i class="ph-fill ph-storefront"></i>
+                    <span class="tab-tooltip">Cap. III — Lavandería ANGY</span>
+                </button>
+                <button class="bookmark-tab bg-purple-800" data-target-spread="2" title="Desarrollo Indie Godot">
+                    <i class="ph-fill ph-game-controller"></i>
+                    <span class="tab-tooltip">Cap. IV — Game Dev Indie</span>
+                </button>
+                <button class="bookmark-tab bg-orange-800" data-target-spread="3" title="Otros Proyectos">
+                    <i class="ph-fill ph-wrench"></i>
+                    <span class="tab-tooltip">Cap. V — Más Proyectos</span>
+                </button>
+                <button class="bookmark-tab bg-rose-800" data-target-spread="3" title="Contacto">
+                    <i class="ph-fill ph-paper-plane-tilt"></i>
+                    <span class="tab-tooltip">Cap. VI — Contacto</span>
+                </button>
+            </nav>
+
+            <!-- CONTENEDOR DE LAS 5 HOJAS FÍSICAS (10 CARAS EN TOTAL) -->
+            <div class="book" id="book">
+
+                <!-- ============================================================
+                     HOJA 0: PORTADA (FRENTE) | GUARDA INTERIOR + PÁG 1 SOBRE MÍ (REVERSO)
+                     ============================================================ -->
+                <article class="sheet" id="sheet-0" data-index="0">
+                    <!-- ANVERSO: TAPA DURA PORTADA -->
+                    <div class="face face-front hardcover p-5 sm:p-8 justify-between select-none">
+                        <div class="cover-spine-crease left-0"></div>
+                        
+                        <div class="gold-border-frame w-full h-full rounded-xl p-5 sm:p-8 flex flex-col justify-between relative z-10">
+                            <!-- Detalle superior -->
+                            <div class="flex items-center justify-between text-xs tracking-[0.25em] uppercase text-amber-400/80">
+                                <span>Edición de Autor</span>
+                                <span class="font-mono-code">VOL. I</span>
+                            </div>
+
+                            <!-- Título central grabado en oro -->
+                            <div class="my-auto text-center space-y-4 px-2">
+                                <div class="w-16 h-16 mx-auto rounded-2xl border border-amber-400/40 bg-stone-900/80 flex items-center justify-center shadow-lg mb-2">
+                                    <i class="ph-duotone ph-code-block text-3xl text-amber-400"></i>
+                                </div>
+                                <p class="text-[11px] sm:text-xs uppercase tracking-[0.32em] text-amber-300/80 font-medium">
+                                    Fernant Programming
+                                </p>
+                                <h1 class="font-serif-editorial text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight gold-text-foil py-1">
+                                    Portafolio
+                                </h1>
+                                <div class="w-24 h-[1px] bg-gradient-to-r from-transparent via-amber-400/70 to-transparent mx-auto"></div>
+                                <p class="text-sm sm:text-base text-stone-200 font-medium tracking-wide">
+                                    José Fernando García Quintero
+                                </p>
+                                <p class="text-xs sm:text-sm text-stone-400 max-w-xs mx-auto leading-relaxed">
+                                    Ingeniero en Sistemas Computacionales • Full-Stack Web, Móvil & Videojuegos Indie
+                                </p>
+                            </div>
+
+                            <!-- Indicador / Botón para abrir el libro -->
+                            <div class="flex flex-col items-center gap-2 pt-2">
+                                <button type="button" onclick="event.stopPropagation(); goToSpread(1);" class="interactive-zone group inline-flex items-center gap-2.5 px-5 py-2.5 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-medium transition-all duration-300 shadow-md">
+                                    <span>Abrir Portafolio</span>
+                                    <i class="ph ph-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                                </button>
+                                <span class="text-[10px] text-stone-500 tracking-wider uppercase">Haz clic en la portada para hojear</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- REVERSO DE PORTADA: PÁGINA 1 (SOBRE MÍ / ÍNDICE) -->
+                    <div class="face face-back paper-page paper-texture p-5 sm:p-8 flex flex-col justify-between">
+                        <!-- Encabezado editorial -->
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2.5 mb-3">
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-amber-800 font-semibold">Capítulo I • Perfil</span>
+                            <span class="text-xs font-serif-editorial italic text-stone-500">Fernant Programming</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-4">
+                            <!-- Presentación -->
+                            <div>
+                                <h2 class="font-serif-editorial text-2xl sm:text-3xl font-bold text-stone-900 leading-tight">
+                                    Sobre Mí
+                                </h2>
+                                <p class="text-xs font-semibold text-amber-800 mt-0.5">
+                                    José Fernando García Quintero — Ing. en Sistemas Computacionales
+                                </p>
+                                <p class="text-xs sm:text-[13px] text-stone-700 leading-relaxed mt-2.5">
+                                    Apasionado por construir software robusto, escalable y con una experiencia de usuario memorable. Combino una sólida base en <strong class="text-stone-900">arquitectura de software</strong> y diseño <strong class="text-stone-900">UI/UX</strong> con la creatividad técnica del <strong class="text-stone-900">desarrollo de videojuegos indie</strong>.
+                                </p>
+                                <p class="text-xs sm:text-[13px] text-stone-700 leading-relaxed mt-2">
+                                    Desde sistemas SaaS empresariales en tiempo real hasta mundos interactivos en Godot Engine, mi enfoque transforma ideas complejas en productos pulidos y eficientes.
+                                </p>
+                            </div>
+
+                            <!-- Pilares rápidos -->
+                            <div class="grid grid-cols-3 gap-2 pt-1">
+                                <div class="bg-stone-200/60 border border-stone-300/70 rounded-xl p-2.5 text-center">
+                                    <i class="ph-duotone ph-buildings text-lg text-amber-800"></i>
+                                    <p class="text-[11px] font-semibold text-stone-800 mt-1">Arquitectura</p>
+                                    <p class="text-[10px] text-stone-500">Escalable & Cloud</p>
+                                </div>
+                                <div class="bg-stone-200/60 border border-stone-300/70 rounded-xl p-2.5 text-center">
+                                    <i class="ph-duotone ph-paint-brush text-lg text-amber-800"></i>
+                                    <p class="text-[11px] font-semibold text-stone-800 mt-1">UI / UX</p>
+                                    <p class="text-[10px] text-stone-500">Diseño Táctil</p>
+                                </div>
+                                <div class="bg-stone-200/60 border border-stone-300/70 rounded-xl p-2.5 text-center">
+                                    <i class="ph-duotone ph-sword text-lg text-amber-800"></i>
+                                    <p class="text-[11px] font-semibold text-stone-800 mt-1">Game Dev</p>
+                                    <p class="text-[10px] text-stone-500">2D / 3D & Shaders</p>
+                                </div>
+                            </div>
+
+                            <!-- Índice Interactivo del Libro -->
+                            <div class="bg-amber-900/5 border border-amber-900/15 rounded-xl p-3.5 interactive-zone" onclick="event.stopPropagation()">
+                                <h3 class="font-serif-editorial text-sm font-bold text-stone-900 mb-2 flex items-center gap-1.5">
+                                    <i class="ph-fill ph-list-numbers text-amber-800"></i> Índice de Capítulos
+                                </h3>
+                                <ul class="space-y-1.5 text-xs">
+                                    <li>
+                                        <button type="button" onclick="goToSpread(1)" class="w-full flex items-center justify-between text-left hover:text-amber-800 transition-colors py-0.5 group">
+                                            <span class="font-medium text-stone-800 group-hover:translate-x-1 transition-transform">I. Sobre Mí & Visión</span>
+                                            <span class="border-b border-dotted border-stone-400 flex-1 mx-2"></span>
+                                            <span class="font-mono-code text-[11px] text-stone-500">Pág. 01</span>
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" onclick="goToSpread(1)" class="w-full flex items-center justify-between text-left hover:text-amber-800 transition-colors py-0.5 group">
+                                            <span class="font-medium text-stone-800 group-hover:translate-x-1 transition-transform">II. Stack Tecnológico</span>
+                                            <span class="border-b border-dotted border-stone-400 flex-1 mx-2"></span>
+                                            <span class="font-mono-code text-[11px] text-stone-500">Pág. 02</span>
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" onclick="goToSpread(2)" class="w-full flex items-center justify-between text-left hover:text-amber-800 transition-colors py-0.5 group">
+                                            <span class="font-medium text-stone-800 group-hover:translate-x-1 transition-transform">III. SaaS Lavandería ANGY</span>
+                                            <span class="border-b border-dotted border-stone-400 flex-1 mx-2"></span>
+                                            <span class="font-mono-code text-[11px] text-stone-500">Pág. 03</span>
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" onclick="goToSpread(2)" class="w-full flex items-center justify-between text-left hover:text-amber-800 transition-colors py-0.5 group">
+                                            <span class="font-medium text-stone-800 group-hover:translate-x-1 transition-transform">IV. Videojuegos Indie (Godot 4)</span>
+                                            <span class="border-b border-dotted border-stone-400 flex-1 mx-2"></span>
+                                            <span class="font-mono-code text-[11px] text-stone-500">Pág. 04</span>
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" onclick="goToSpread(3)" class="w-full flex items-center justify-between text-left hover:text-amber-800 transition-colors py-0.5 group">
+                                            <span class="font-medium text-stone-800 group-hover:translate-x-1 transition-transform">V. Otros Proyectos & Hardware</span>
+                                            <span class="border-b border-dotted border-stone-400 flex-1 mx-2"></span>
+                                            <span class="font-mono-code text-[11px] text-stone-500">Pág. 05</span>
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button type="button" onclick="goToSpread(3)" class="w-full flex items-center justify-between text-left hover:text-amber-800 transition-colors py-0.5 group">
+                                            <span class="font-medium text-stone-800 group-hover:translate-x-1 transition-transform">VI. Contacto & Redes</span>
+                                            <span class="border-b border-dotted border-stone-400 flex-1 mx-2"></span>
+                                            <span class="font-mono-code text-[11px] text-stone-500">Pág. 06</span>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Pie de página con folio -->
+                        <div class="flex items-center justify-between pt-2.5 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span>01</span>
+                            <span>← Volver a Portada</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ============================================================
+                     HOJA 1: PÁG 2 STACK TECNOLÓGICO (FRENTE) | PÁG 3 PROYECTO ANGY (REVERSO)
+                     ============================================================ -->
+                <article class="sheet" id="sheet-1" data-index="1">
+                    <!-- ANVERSO: PÁGINA 2 (STACK TECNOLÓGICO) -->
+                    <div class="face face-front paper-page paper-texture p-5 sm:p-8 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2.5 mb-3">
+                            <span class="text-xs font-serif-editorial italic text-stone-500">Arsenal Técnico</span>
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-emerald-800 font-semibold">Capítulo II • Stack</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-3.5">
+                            <div>
+                                <h2 class="font-serif-editorial text-2xl sm:text-3xl font-bold text-stone-900">
+                                    Stack Tecnológico
+                                </h2>
+                                <p class="text-xs text-stone-600 mt-1">
+                                    Herramientas seleccionadas para construir aplicaciones rápidas, seguras y experiencias interactivas.
+                                </p>
+                            </div>
+
+                            <!-- Bloque 1: Frontend -->
+                            <div class="bg-white/75 border border-stone-300/80 rounded-xl p-3.5 shadow-sm">
+                                <div class="flex items-center justify-between mb-2">
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-sky-900 flex items-center gap-1.5">
+                                        <i class="ph-fill ph-browsers text-base text-sky-600"></i> Frontend & UI/UX
+                                    </h3>
+                                    <span class="text-[10px] font-mono-code text-stone-400">Web & PWA</span>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 text-xs font-medium">React</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-stone-900 text-white text-xs font-medium">Next.js</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-900 text-xs font-medium">TypeScript</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-cyan-50 border border-cyan-200 text-cyan-900 text-xs font-medium">Tailwind CSS</span>
+                                </div>
+                                <p class="text-[11px] text-stone-600 mt-2 leading-relaxed">
+                                    Interfaces responsivas, renderizado híbrido (SSR/CSR), diseño accesible y micro-interacciones fluidas.
+                                </p>
+                            </div>
+
+                            <!-- Bloque 2: Backend & Cloud -->
+                            <div class="bg-white/75 border border-stone-300/80 rounded-xl p-3.5 shadow-sm">
+                                <div class="flex items-center justify-between mb-2">
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5">
+                                        <i class="ph-fill ph-cloud-check text-base text-emerald-600"></i> Backend & Cloud
+                                    </h3>
+                                    <span class="text-[10px] font-mono-code text-stone-400">Serverless & APIs</span>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-900 text-xs font-medium">Firebase Firestore</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-yellow-50 border border-yellow-200 text-yellow-900 text-xs font-medium">Python</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-xs font-medium">Ruby</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-stone-100 border border-stone-300 text-stone-900 text-xs font-medium">Vercel</span>
+                                </div>
+                                <p class="text-[11px] text-stone-600 mt-2 leading-relaxed">
+                                    Sincronización en tiempo real, reglas de seguridad granulares, automatización con scripts y despliegue continuo.
+                                </p>
+                            </div>
+
+                            <!-- Bloque 3: Game Dev -->
+                            <div class="bg-white/75 border border-stone-300/80 rounded-xl p-3.5 shadow-sm">
+                                <div class="flex items-center justify-between mb-2">
+                                    <h3 class="text-xs font-bold uppercase tracking-wider text-purple-900 flex items-center gap-1.5">
+                                        <i class="ph-fill ph-game-controller text-base text-purple-600"></i> Game Dev & Sistemas
+                                    </h3>
+                                    <span class="text-[10px] font-mono-code text-stone-400">2D / 3D / Bajo Nivel</span>
+                                </div>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="px-2.5 py-1 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs font-medium">Godot Engine 4</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-purple-50 border border-purple-200 text-purple-900 text-xs font-medium">GDScript</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-fuchsia-50 border border-fuchsia-200 text-fuchsia-900 text-xs font-medium">Shaders (GLSL)</span>
+                                    <span class="px-2.5 py-1 rounded-lg bg-slate-100 border border-slate-300 text-slate-900 text-xs font-medium">Lenguaje C</span>
+                                </div>
+                                <p class="text-[11px] text-stone-600 mt-2 leading-relaxed">
+                                    Arquitectura por nodos y señales, máquinas de estados finitos, iluminación personalizada y optimización de memoria.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2.5 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span>Siguiente Capítulo →</span>
+                            <span>02</span>
+                        </div>
+                    </div>
+
+                    <!-- REVERSO: PÁGINA 3 (PROYECTO DESTACADO 1 - LAVANDERÍA ANGY) -->
+                    <div class="face face-back paper-page paper-texture p-5 sm:p-8 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2.5 mb-3">
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-sky-800 font-semibold">Capítulo III • Caso de Éxito</span>
+                            <span class="text-xs font-serif-editorial italic text-stone-500">Proyecto Destacado I</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-3.5">
+                            <!-- Cabecera del proyecto -->
+                            <div class="rounded-2xl bg-gradient-to-br from-sky-900 via-sky-800 to-slate-900 p-4 text-white shadow-md relative overflow-hidden">
+                                <div class="flex items-start justify-between gap-2 relative z-10">
+                                    <div>
+                                        <span class="inline-block px-2 py-0.5 rounded-md bg-sky-400/20 border border-sky-300/30 text-sky-200 text-[10px] font-mono-code uppercase tracking-wider mb-1.5">
+                                            Sistema SaaS Multi-Rol
+                                        </span>
+                                        <h2 class="font-serif-editorial text-xl sm:text-2xl font-bold leading-snug">
+                                            Lavandería y Planchaduría ANGY
+                                        </h2>
+                                    </div>
+                                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                                        <i class="ph-duotone ph-washing-machine text-2xl text-sky-300"></i>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-sky-100/90 mt-2 leading-relaxed">
+                                    Plataforma integral en la nube para digitalizar operaciones de recepción, lavado, planchado, control de caja y entrega al cliente.
+                                </p>
+                            </div>
+
+                            <!-- Características clave -->
+                            <div class="space-y-2">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-stone-800">Arquitectura y Módulos</h3>
+                                <ul class="space-y-2 text-xs text-stone-700">
+                                    <li class="flex items-start gap-2 bg-white/60 p-2 rounded-lg border border-stone-200/80">
+                                        <i class="ph-fill ph-users-three text-sky-700 text-base mt-0.5 shrink-0"></i>
+                                        <span><strong>Control Multi-Rol:</strong> Permisos diferenciados para Administradores, Recepcionistas y Operadores de planta.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2 bg-white/60 p-2 rounded-lg border border-stone-200/80">
+                                        <i class="ph-fill ph-receipt text-sky-700 text-base mt-0.5 shrink-0"></i>
+                                        <span><strong>Tickets Térmicos ESC/POS:</strong> Generación instantánea de comprobantes con códigos de seguimiento y desglose por prenda/kilo.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2 bg-white/60 p-2 rounded-lg border border-stone-200/80">
+                                        <i class="ph-fill ph-package text-sky-700 text-base mt-0.5 shrink-0"></i>
+                                        <span><strong>Inventario y Cuentas de Clientes:</strong> Historial de pedidos, saldos pendientes, alertas de insumos y cortes de caja en tiempo real.</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Stack usado -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="px-2 py-0.5 rounded bg-stone-800 text-white text-[11px] font-mono-code">Next.js</span>
+                                    <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-300 text-[11px] font-mono-code">Firebase</span>
+                                    <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-300 text-[11px] font-mono-code">Tailwind CSS</span>
+                                </div>
+                                <span class="text-[11px] font-semibold text-emerald-700 flex items-center gap-1">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span> En Producción
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2.5 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span>03</span>
+                            <span>← Página Anterior</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ============================================================
+                     HOJA 2: PÁG 4 VIDEOJUEGOS INDIE (FRENTE) | PÁG 5 OTROS PROYECTOS (REVERSO)
+                     ============================================================ -->
+                <article class="sheet" id="sheet-2" data-index="2">
+                    <!-- ANVERSO: PÁGINA 4 (DESARROLLO DE VIDEOJUEGOS INDIE) -->
+                    <div class="face face-front paper-page paper-texture p-5 sm:p-8 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2.5 mb-3">
+                            <span class="text-xs font-serif-editorial italic text-stone-500">Proyecto Destacado II</span>
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-purple-800 font-semibold">Capítulo IV • Game Dev</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-3.5">
+                            <!-- Cabecera estética oscura / arcade -->
+                            <div class="rounded-2xl bg-gradient-to-br from-purple-950 via-indigo-950 to-stone-900 p-4 text-white shadow-md border border-purple-500/20">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <span class="inline-block px-2 py-0.5 rounded-md bg-purple-400/20 border border-purple-300/30 text-purple-200 text-[10px] font-mono-code uppercase tracking-wider mb-1.5">
+                                            Godot Engine 4 • 2D & 3D
+                                        </span>
+                                        <h2 class="font-serif-editorial text-xl sm:text-2xl font-bold leading-snug">
+                                            Desarrollo de Videojuegos Indie
+                                        </h2>
+                                    </div>
+                                    <div class="w-10 h-10 rounded-xl bg-purple-500/20 flex items-center justify-center shrink-0">
+                                        <i class="ph-duotone ph-sword text-2xl text-purple-300"></i>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-purple-100/90 mt-2 leading-relaxed">
+                                    Creación de mundos interactivos, prototipos jugables y sistemas de combate con enfoque en respuesta táctil ("game feel") y rendimiento óptimo.
+                                </p>
+                            </div>
+
+                            <!-- Sistemas Técnicos Desarrollados -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div class="bg-white/75 border border-stone-300/80 rounded-xl p-3">
+                                    <div class="flex items-center gap-1.5 text-purple-900 font-bold text-xs mb-1">
+                                        <i class="ph-fill ph-shield-star text-purple-600"></i> Mecánicas Action RPG
+                                    </div>
+                                    <p class="text-[11px] text-stone-600 leading-relaxed">
+                                        Sistemas de hitboxes/hurtboxes precisos, combos encadenados, estadísticas de personaje, inventario y gestión de loot.
+                                    </p>
+                                </div>
+
+                                <div class="bg-white/75 border border-stone-300/80 rounded-xl p-3">
+                                    <div class="flex items-center gap-1.5 text-purple-900 font-bold text-xs mb-1">
+                                        <i class="ph-fill ph-brain text-purple-600"></i> IA & Máquinas de Estados
+                                    </div>
+                                    <p class="text-[11px] text-stone-600 leading-relaxed">
+                                        Arquitectura State Machine modular para enemigos: patrullaje, detección por raycast, persecución y patrones de ataque.
+                                    </p>
+                                </div>
+
+                                <div class="bg-white/75 border border-stone-300/80 rounded-xl p-3">
+                                    <div class="flex items-center gap-1.5 text-purple-900 font-bold text-xs mb-1">
+                                        <i class="ph-fill ph-map-trifold text-purple-600"></i> Generación Procedural
+                                    </div>
+                                    <p class="text-[11px] text-stone-600 leading-relaxed">
+                                        Algoritmos para mazmorras dinámicas, distribución de enemigos, biomas y rejugabilidad infinita mediante semillas.
+                                    </p>
+                                </div>
+
+                                <div class="bg-white/75 border border-stone-300/80 rounded-xl p-3">
+                                    <div class="flex items-center gap-1.5 text-purple-900 font-bold text-xs mb-1">
+                                        <i class="ph-fill ph-sparkle text-purple-600"></i> Shaders Personalizados
+                                    </div>
+                                    <p class="text-[11px] text-stone-600 leading-relaxed">
+                                        Efectos visuales en GLSL: disolución de enemigos, contornos dinámicos, agua estilizada e iluminación atmosférica 2D/3D.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Tags -->
+                            <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 border border-indigo-200 text-[11px] font-mono-code">Godot 4</span>
+                                <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-200 text-[11px] font-mono-code">GDScript</span>
+                                <span class="px-2 py-0.5 rounded bg-fuchsia-100 text-fuchsia-900 border border-fuchsia-200 text-[11px] font-mono-code">GLSL Shaders</span>
+                                <span class="px-2 py-0.5 rounded bg-stone-200 text-stone-800 text-[11px] font-mono-code">FSM AI</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2.5 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span>Más Proyectos →</span>
+                            <span>04</span>
+                        </div>
+                    </div>
+
+                    <!-- REVERSO: PÁGINA 5 (OTROS PROYECTOS & EXPERIENCIA) -->
+                    <div class="face face-back paper-page paper-texture p-5 sm:p-8 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2.5 mb-3">
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-orange-800 font-semibold">Capítulo V • Ecosistema</span>
+                            <span class="text-xs font-serif-editorial italic text-stone-500">Laboratorio & Sistemas</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-3.5">
+                            <div>
+                                <h2 class="font-serif-editorial text-2xl sm:text-3xl font-bold text-stone-900">
+                                    Otros Proyectos & Experiencia
+                                </h2>
+                                <p class="text-xs text-stone-600 mt-1">
+                                    Soluciones de automatización, integración con hardware físico y herramientas de productividad.
+                                </p>
+                            </div>
+
+                            <!-- Lista de proyectos secundarios / experiencia -->
+                            <div class="space-y-2.5">
+                                <div class="bg-white/75 border-l-4 border-l-orange-600 border border-stone-300/80 rounded-r-xl p-3">
+                                    <div class="flex items-center justify-between">
+                                        <h3 class="text-xs sm:text-sm font-bold text-stone-900 flex items-center gap-1.5">
+                                            <i class="ph-duotone ph-printer text-orange-700 text-base"></i> Integración Hardware & Puntos de Venta (POS)
+                                        </h3>
+                                        <span class="text-[10px] font-mono-code bg-orange-100 text-orange-900 px-2 py-0.5 rounded">Hardware</span>
+                                    </div>
+                                    <p class="text-[11px] text-stone-600 mt-1 leading-relaxed">
+                                        Comunicación directa desde aplicaciones web hacia impresoras térmicas, lectores de códigos de barras y cajones de dinero mediante puentes locales y WebUSB/Serial.
+                                    </p>
+                                </div>
+
+                                <div class="bg-white/75 border-l-4 border-l-amber-600 border border-stone-300/80 rounded-r-xl p-3">
+                                    <div class="flex items-center justify-between">
+                                        <h3 class="text-xs sm:text-sm font-bold text-stone-900 flex items-center gap-1.5">
+                                            <i class="ph-duotone ph-terminal-window text-amber-700 text-base"></i> Scripts de Automatización & ETL
+                                        </h3>
+                                        <span class="text-[10px] font-mono-code bg-amber-100 text-amber-900 px-2 py-0.5 rounded">Python / Ruby</span>
+                                    </div>
+                                    <p class="text-[11px] text-stone-600 mt-1 leading-relaxed">
+                                        Herramientas CLI para procesamiento de reportes financieros, respaldos automatizados en la nube, limpieza de datos y sincronización entre APIs.
+                                    </p>
+                                </div>
+
+                                <div class="bg-white/75 border-l-4 border-l-stone-700 border border-stone-300/80 rounded-r-xl p-3">
+                                    <div class="flex items-center justify-between">
+                                        <h3 class="text-xs sm:text-sm font-bold text-stone-900 flex items-center gap-1.5">
+                                            <i class="ph-duotone ph-cpu text-stone-700 text-base"></i> Ingeniería de Software & Optimización
+                                        </h3>
+                                        <span class="text-[10px] font-mono-code bg-stone-200 text-stone-800 px-2 py-0.5 rounded">C / Arquitectura</span>
+                                    </div>
+                                    <p class="text-[11px] text-stone-600 mt-1 leading-relaxed">
+                                        Diseño de bases de datos relacionales y NoSQL, optimización de consultas, estructuras de datos eficientes y consultoría técnica para negocios locales.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2.5 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span>05</span>
+                            <span>← Página Anterior</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ============================================================
+                     HOJA 3: PÁG 6 CONTACTO Y REDES (FRENTE) | CONTRAPORTADA (REVERSO)
+                     ============================================================ -->
+                <article class="sheet" id="sheet-3" data-index="3">
+                    <!-- ANVERSO: PÁGINA 6 (CONTACTO Y REDES) -->
+                    <div class="face face-front paper-page paper-texture p-5 sm:p-8 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2.5 mb-3">
+                            <span class="text-xs font-serif-editorial italic text-stone-500">Conectemos</span>
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-rose-800 font-semibold">Capítulo VI • Contacto</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-3">
+                            <div>
+                                <h2 class="font-serif-editorial text-2xl sm:text-3xl font-bold text-stone-900">
+                                    Contacto y Redes
+                                </h2>
+                                <p class="text-xs text-stone-600 mt-0.5">
+                                    ¿Tienes un proyecto web, sistema a medida o idea de videojuego? Envíame un mensaje directo a mi WhatsApp.
+                                </p>
+                            </div>
+
+                            <!-- Tarjeta de Acceso Directo a WhatsApp -->
+                            <a href="https://api.whatsapp.com/send/?phone=5213122193244&text=Chat&type=phone_number&app_absent=0"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               onclick="event.stopPropagation()"
+                               class="interactive-zone flex items-center justify-between p-3 rounded-xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 text-white shadow-md transition-all group border border-emerald-500/40">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                                        <i class="ph-fill ph-whatsapp-logo text-xl text-white"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs font-bold leading-tight">Chatear directo por WhatsApp</p>
+                                        <p class="text-[11px] font-mono-code text-emerald-100 mt-0.5">+52 312 219 3244</p>
+                                    </div>
+                                </div>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-medium bg-black/20 px-2.5 py-1 rounded-lg group-hover:translate-x-0.5 transition-transform">
+                                    Abrir <i class="ph ph-arrow-up-right"></i>
+                                </span>
+                            </a>
+
+                            <!-- Enlaces directos rápidos -->
+                            <div class="grid grid-cols-3 gap-2 interactive-zone" onclick="event.stopPropagation()">
+                                <a href="https://github.com" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center p-2 rounded-xl bg-stone-900 text-white hover:bg-stone-800 transition-colors shadow-sm">
+                                    <i class="ph-fill ph-github-logo text-base mb-0.5"></i>
+                                    <span class="text-[11px] font-medium">GitHub</span>
+                                </a>
+                                <a href="https://fernantprogramming.dev" target="_blank" rel="noopener noreferrer" class="flex flex-col items-center justify-center p-2 rounded-xl bg-amber-800 text-white hover:bg-amber-700 transition-colors shadow-sm">
+                                    <i class="ph-fill ph-globe text-base mb-0.5"></i>
+                                    <span class="text-[11px] font-medium">Web Oficial</span>
+                                </a>
+                                <button type="button" onclick="copyEmail()" class="flex flex-col items-center justify-center p-2 rounded-xl bg-white border border-stone-300 text-stone-800 hover:bg-stone-100 transition-colors shadow-sm">
+                                    <i class="ph-fill ph-envelope-simple text-base text-rose-700 mb-0.5"></i>
+                                    <span class="text-[11px] font-medium" id="copyEmailLabel">Copiar Correo</span>
+                                </button>
+                            </div>
+
+                            <!-- Formulario de contacto conectado a WhatsApp -->
+                            <form id="contactForm" class="space-y-2 bg-white/80 border border-stone-300/80 rounded-xl p-3 shadow-sm interactive-zone" onclick="event.stopPropagation()">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label for="contactName" class="block text-[10px] font-semibold uppercase tracking-wider text-stone-600 mb-0.5">Tu Nombre</label>
+                                        <input id="contactName" type="text" required placeholder="Ej. Ana López" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-stone-50 border border-stone-300 focus:outline-none focus:border-emerald-700 text-stone-900">
+                                    </div>
+                                    <div>
+                                        <label for="contactEmail" class="block text-[10px] font-semibold uppercase tracking-wider text-stone-600 mb-0.5">Correo o Empresa</label>
+                                        <input id="contactEmail" type="text" required placeholder="ana@empresa.com" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-stone-50 border border-stone-300 focus:outline-none focus:border-emerald-700 text-stone-900">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="contactSubject" class="block text-[10px] font-semibold uppercase tracking-wider text-stone-600 mb-0.5">Asunto / Proyecto</label>
+                                    <select id="contactSubject" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-stone-50 border border-stone-300 focus:outline-none focus:border-emerald-700 text-stone-900">
+                                        <option value="Desarrollo Web / Sistema SaaS">Desarrollo Web / Sistema SaaS</option>
+                                        <option value="Desarrollo de Videojuego Indie">Desarrollo de Videojuego Indie</option>
+                                        <option value="Consultoría / Arquitectura de Software">Consultoría / Arquitectura de Software</option>
+                                        <option value="Otro Mensaje">Otro Mensaje</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="contactMessage" class="block text-[10px] font-semibold uppercase tracking-wider text-stone-600 mb-0.5">Mensaje</label>
+                                    <textarea id="contactMessage" rows="2" required placeholder="Cuéntame sobre tu idea, tiempos y objetivos..." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-stone-50 border border-stone-300 focus:outline-none focus:border-emerald-700 text-stone-900 resize-none"></textarea>
+                                </div>
+
+                                <button type="submit" id="submitBtn" class="w-full py-2 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow">
+                                    <i class="ph-fill ph-whatsapp-logo text-base"></i>
+                                    <span>Enviar Mensaje por WhatsApp</span>
+                                </button>
+
+                                <!-- Feedback visual tras redirigir a WhatsApp -->
+                                <div id="formFeedback" class="hidden rounded-lg bg-emerald-50 border border-emerald-300 p-2 text-emerald-900 text-[11px] flex items-center gap-2">
+                                    <i class="ph-fill ph-check-circle text-emerald-600 text-base shrink-0"></i>
+                                    <span>¡Listo! Se abrió WhatsApp en una nueva pestaña con tu mensaje preparado.</span>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2.5 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span>Cerrar Libro →</span>
+                            <span>06</span>
+                        </div>
+                    </div>
+
+                    <!-- REVERSO FINAL: CONTRAPORTADA (TAPA DURA TRASERA) -->
+                    <div class="face face-back hardcover p-5 sm:p-8 justify-between select-none">
+                        <div class="cover-spine-crease right-0"></div>
+
+                        <div class="gold-border-frame w-full h-full rounded-xl p-6 sm:p-8 flex flex-col justify-between items-center text-center relative z-10">
+                            <div class="text-[11px] tracking-[0.25em] uppercase text-amber-400/70 font-mono-code">
+                                Fin de la Edición
+                            </div>
+
+                            <div class="space-y-4 max-w-xs">
+                                <div class="w-14 h-14 mx-auto rounded-full border border-amber-400/40 bg-stone-900/90 flex items-center justify-center">
+                                    <i class="ph-duotone ph-feather text-2xl text-amber-400"></i>
+                                </div>
+                                <h2 class="font-serif-editorial text-2xl sm:text-3xl font-bold gold-text-foil">
+                                    Gracias por leer
+                                </h2>
+                                <p class="text-xs sm:text-sm text-stone-300 leading-relaxed">
+                                    "El código bien diseñado no solo resuelve problemas: cuenta una historia de precisión, creatividad y oficio."
+                                </p>
+                                <div class="pt-2">
+                                    <p class="text-xs font-semibold text-amber-300">Fernant Programming</p>
+                                    <p class="text-[11px] text-stone-400">José Fernando García Quintero</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-3 w-full flex flex-col items-center">
+                                <button type="button" onclick="event.stopPropagation(); goToSpread(0);" class="interactive-zone inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-medium transition-all shadow-lg">
+                                    <i class="ph ph-arrow-counter-clockwise"></i>
+                                    <span>Volver a la Portada</span>
+                                </button>
+                                <p class="text-[10px] font-mono-code text-stone-500">
+                                    © 2026 Fernant Programming • Todos los derechos reservados
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- ======================================================================
+         CONTROLES INFERIORES DE NAVEGACIÓN DEL LIBRO
+         ====================================================================== -->
+    <footer class="w-full max-w-2xl mx-auto px-4 pb-4 pt-2 z-20">
+        <div class="bg-stone-900/90 backdrop-blur-md border border-stone-800 rounded-2xl px-3 sm:px-5 py-2.5 shadow-2xl flex items-center justify-between gap-2">
+            
+            <!-- Botón Anterior -->
+            <button type="button" id="prevBtn" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none text-stone-200 text-xs sm:text-sm font-medium transition-all">
+                <i class="ph ph-caret-left text-base"></i>
+                <span>Anterior</span>
+            </button>
+
+            <!-- Indicador de Página / Vista Actual -->
+            <div class="flex flex-col items-center text-center">
+                <span id="pageIndicatorTitle" class="text-xs sm:text-sm font-semibold text-amber-300 tracking-wide">
+                    Portada
+                </span>
+                <span id="pageIndicatorSub" class="text-[10px] sm:text-[11px] font-mono-code text-stone-400">
+                    Vista 1 de 5
+                </span>
+            </div>
+
+            <!-- Acciones Derecha: Siguiente + Modo Lectura -->
+            <div class="flex items-center gap-2">
+                <button type="button" id="nextBtn" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-35 disabled:pointer-events-none text-stone-950 font-semibold text-xs sm:text-sm transition-all shadow-md">
+                    <span>Siguiente</span>
+                    <i class="ph ph-caret-right text-base"></i>
+                </button>
+
+                <button type="button" id="readingModeBtn" title="Alternar modo lectura ampliado" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-amber-300 transition-colors">
+                    <i class="ph ph-corners-out text-base" id="readingModeIcon"></i>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ======================================================================
+         LÓGICA DE ANIMACIÓN 3D, Z-INDEX DINÁMICO Y NAVEGACIÓN DEL LIBRO
+         ====================================================================== -->
+    <script>
+        /**
+         * Controlador del Libro Interactivo 3D
+         * Maneja 4 hojas físicas (sheets) que producen 5 vistas (spreads):
+         * - Spread 0: Portada cerrada (Frente de Hoja 0)
+         * - Spread 1: Pág 1 (Sobre Mí / Índice) + Pág 2 (Stack Tecnológico)
+         * - Spread 2: Pág 3 (Lavandería ANGY) + Pág 4 (Videojuegos Indie)
+         * - Spread 3: Pág 5 (Otros Proyectos) + Pág 6 (Contacto y Redes)
+         * - Spread 4: Contraportada cerrada (Reverso de Hoja 3)
+         */
+
+        const sheets = Array.from(document.querySelectorAll('.sheet'));
+        const totalSheets = sheets.length; // 4 hojas físicas
+        let currentSpread = 0; // 0 a 4
+        let isAnimating = false;
+
+        // Elementos UI
+        const bookStage = document.getElementById('bookStage');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageIndicatorTitle = document.getElementById('pageIndicatorTitle');
+        const pageIndicatorSub = document.getElementById('pageIndicatorSub');
+        const bookmarkTabs = document.querySelectorAll('.bookmark-tab');
+        const readingModeBtn = document.getElementById('readingModeBtn');
+        const readingModeIcon = document.getElementById('readingModeIcon');
+
+        // Metadatos descriptivos de cada vista
+        const spreadMetadata = [
+            { title: "Portada", sub: "Tapa Dura • Fernant Programming" },
+            { title: "Págs. 01 — 02", sub: "Sobre Mí & Stack Tecnológico" },
+            { title: "Págs. 03 — 04", sub: "Lavandería ANGY & Game Dev" },
+            { title: "Págs. 05 — 06", sub: "Otros Proyectos & Contacto" },
+            { title: "Contraportada", sub: "Fin de la Edición" }
+        ];
+
+        /**
+         * Actualiza el apilamiento (z-index) de las hojas para que al girar en 3D
+         * nunca se atraviesen ni queden ocultas detrás de hojas incorrectas.
+         */
+        function updateSheetStacking() {
+            sheets.forEach((sheet, idx) => {
+                if (idx < currentSpread) {
+                    // Hojas ya volteadas hacia la izquierda: la más reciente arriba
+                    sheet.classList.add('flipped');
+                    sheet.style.zIndex = idx + 1;
+                } else {
+                    // Hojas sin voltear a la derecha: la más próxima arriba
+                    sheet.classList.remove('flipped');
+                    sheet.style.zIndex = totalSheets - idx;
+                }
+            });
+        }
+
+        /**
+         * Actualiza la posición centrada del libro (portada, abierto, contraportada),
+         * los botones de navegación y las pestañas laterales activas.
+         */
+        function updateUI() {
+            // Centrado suave en escritorio según estado del libro
+            bookStage.classList.remove('state-closed-front', 'state-closed-back');
+            if (currentSpread === 0) {
+                bookStage.classList.add('state-closed-front');
+            } else if (currentSpread === totalSheets) {
+                bookStage.classList.add('state-closed-back');
+            }
+
+            // Estado de botones Anterior / Siguiente
+            prevBtn.disabled = currentSpread === 0;
+            nextBtn.disabled = currentSpread === totalSheets;
+
+            // Indicador textual de páginas
+            const meta = spreadMetadata[currentSpread];
+            pageIndicatorTitle.textContent = meta.title;
+            pageIndicatorSub.textContent = meta.sub;
+
+            // Resaltar pestaña lateral correspondiente
+            bookmarkTabs.forEach((tab) => {
+                const target = parseInt(tab.getAttribute('data-target-spread'), 10);
+                if (target === currentSpread) {
+                    tab.classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                }
+            });
+        }
+
+        /**
+         * Navega directamente a una vista (spread) específica con efecto secuencial fluido
+         */
+        function goToSpread(targetSpread) {
+            if (targetSpread < 0 || targetSpread > totalSheets || targetSpread === currentSpread) return;
+
+            const step = targetSpread > currentSpread ? 1 : -1;
+
+            function stepTurn() {
+                if (currentSpread === targetSpread) return;
+
+                const sheetIndexToMove = step === 1 ? currentSpread : currentSpread - 1;
+                const movingSheet = sheets[sheetIndexToMove];
+
+                // Elevar temporalmente la hoja en movimiento por encima de todas durante el giro
+                movingSheet.style.zIndex = totalSheets + 10;
+
+                currentSpread += step;
+                if (step === 1) {
+                    movingSheet.classList.add('flipped');
+                } else {
+                    movingSheet.classList.remove('flipped');
+                }
+
+                updateUI();
+
+                // Reajustar z-index definitivo a mitad/final de la transición
+                setTimeout(() => {
+                    updateSheetStacking();
+                }, 420);
+
+                if (currentSpread !== targetSpread) {
+                    setTimeout(stepTurn, 220);
+                }
+            }
+
+            stepTurn();
+        }
+
+        function nextSpread() {
+            if (currentSpread < totalSheets) {
+                goToSpread(currentSpread + 1);
+            }
+        }
+
+        function prevSpread() {
+            if (currentSpread > 0) {
+                goToSpread(currentSpread - 1);
+            }
+        }
+
+        // ======================================================================
+        // EVENTOS DE CLIC EN LAS HOJAS DEL LIBRO
+        // ======================================================================
+        sheets.forEach((sheet, idx) => {
+            const frontFace = sheet.querySelector('.face-front');
+            const backFace = sheet.querySelector('.face-back');
+
+            // Clic en cara derecha (anverso) -> Avanza página
+            frontFace.addEventListener('click', (e) => {
+                if (e.target.closest('.interactive-zone')) return;
+                nextSpread();
+            });
+
+            // Clic en cara izquierda (reverso) -> Retrocede página
+            backFace.addEventListener('click', (e) => {
+                if (e.target.closest('.interactive-zone')) return;
+                prevSpread();
+            });
+        });
+
+        // Botones inferiores
+        prevBtn.addEventListener('click', prevSpread);
+        nextBtn.addEventListener('click', nextSpread);
+
+        // Pestañas laterales (Bookmarks)
+        bookmarkTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const target = parseInt(tab.getAttribute('data-target-spread'), 10);
+                goToSpread(target);
+            });
+        });
+
+        // Navegación con flechas del teclado
+        document.addEventListener('keydown', (e) => {
+            // No interferir si el usuario está escribiendo en el formulario de contacto
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+            if (e.key === 'ArrowRight') {
+                nextSpread();
+            } else if (e.key === 'ArrowLeft') {
+                prevSpread();
+            }
+        });
+
+        // Gestos táctiles (Swipe izquierda / derecha en dispositivos móviles)
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        const sceneWrapper = document.getElementById('sceneWrapper');
+        sceneWrapper.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+
+        sceneWrapper.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            const deltaX = touchEndX - touchStartX;
+            if (Math.abs(deltaX) > 45) {
+                if (deltaX < 0) {
+                    nextSpread(); // Deslizar hacia la izquierda avanza
+                } else {
+                    prevSpread(); // Deslizar hacia la derecha retrocede
+                }
+            }
+        }, { passive: true });
+
+        // Modo lectura / pantalla ampliada
+        readingModeBtn.addEventListener('click', () => {
+            document.body.classList.toggle('reading-mode');
+            const isReading = document.body.classList.contains('reading-mode');
+            readingModeIcon.className = isReading ? 'ph ph-corners-in text-base' : 'ph ph-corners-out text-base';
+        });
+
+        // ======================================================================
+        // INTERACTIVIDAD EN PÁGINA DE CONTACTO (COPIAR CORREO Y FORMULARIO)
+        // ======================================================================
+        function copyEmail() {
+            const email = "contacto@fernantprogramming.dev";
+            const tempInput = document.createElement("input");
+            tempInput.value = email;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+
+            const label = document.getElementById('copyEmailLabel');
+            const originalText = label.textContent;
+            label.textContent = "¡Copiado!";
+            setTimeout(() => {
+                label.textContent = originalText;
+            }, 2000);
+        }
+
+        const contactForm = document.getElementById('contactForm');
+        const formFeedback = document.getElementById('formFeedback');
+        const submitBtn = document.getElementById('submitBtn');
+
+        contactForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('contactName').value.trim();
+            const contactInfo = document.getElementById('contactEmail').value.trim();
+            const subject = document.getElementById('contactSubject').value;
+            const message = document.getElementById('contactMessage').value.trim();
+
+            // Construir mensaje estructurado para WhatsApp
+            const formattedText = `Hola José Fernando, te contacto desde tu Portafolio Web.\n\n` +
+                `*Nombre:* ${name}\n` +
+                `*Contacto/Empresa:* ${contactInfo}\n` +
+                `*Interés:* ${subject}\n` +
+                `*Mensaje:* ${message}`;
+
+            const whatsappUrl = `https://api.whatsapp.com/send/?phone=5213122193244&text=${encodeURIComponent(formattedText)}&type=phone_number&app_absent=0`;
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="ph ph-spinner animate-spin text-base"></i> <span>Abriendo WhatsApp...</span>';
+
+            // Abrir WhatsApp en una nueva pestaña de forma segura
+            window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="ph-fill ph-whatsapp-logo text-base"></i> <span>Enviar Mensaje por WhatsApp</span>';
+                formFeedback.classList.remove('hidden');
+                contactForm.reset();
+
+                setTimeout(() => {
+                    formFeedback.classList.add('hidden');
+                }, 6000);
+            }, 400);
+        });
+
+        // Inicialización al cargar
+        updateSheetStacking();
+        updateUI();
+    </script>
+</body>
+</html>

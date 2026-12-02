@@ -1,0 +1,1659 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portafolio Profesional | José Fernando García Quintero</title>
+    
+    <!-- Tailwind CSS para utilidades de layout, tipografía y responsividad -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Playfair Display (Editorial/Libro), Inter (UI limpia), JetBrains Mono (Código/Técnico) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+    
+    <!-- Phosphor Icons para iconografía elegante y nítida -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <style>
+        /* ==========================================================================
+           VARIABLES Y CONFIGURACIÓN DE ESTÉTICA EDITORIAL / LIBRO FÍSICO
+           ========================================================================== */
+        :root {
+            --bg-desk: #161514;
+            --bg-desk-accent: #24211e;
+            --cover-leather: #1c1917;
+            --cover-leather-light: #292524;
+            --gold-foil: #d4a359;
+            --gold-foil-bright: #f3ce8a;
+            --copper-accent: #b86b35;
+            --paper-base: #faf6ee;
+            --paper-warm: #f3ece0;
+            --paper-edge: #e2d8c5;
+            --ink-primary: #1f1d1a;
+            --ink-secondary: #57524a;
+            --ink-muted: #8c8478;
+            
+            /* Dimensiones dinámicas del libro */
+            --book-width: min(92vw, 1080px);
+            --book-height: min(78vh, 685px);
+            --flip-duration: 0.85s;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at 50% 40%, var(--bg-desk-accent) 0%, var(--bg-desk) 85%);
+            color: var(--ink-primary);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        /* Textura sutil de escritorio oscuro */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 0);
+            background-size: 24px 24px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .font-serif-editorial {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        .font-mono-code {
+            font-family: 'JetBrains Mono', monospace;
+        }
+
+        /* ==========================================================================
+           ESCENARIO 3D Y CONTENEDOR DEL LIBRO
+           ========================================================================== */
+        .scene-wrapper {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.75rem 1rem;
+            perspective: 2400px;
+        }
+
+        .book-stage {
+            position: relative;
+            width: var(--book-width);
+            height: var(--book-height);
+            transition: transform 0.7s cubic-bezier(0.25, 1, 0.5, 1);
+            transform-style: preserve-3d;
+        }
+
+        /* Centrado inteligente cuando el libro está cerrado en portada o contraportada */
+        @media (min-width: 768px) {
+            .book-stage.state-closed-front {
+                transform: translateX(-25%);
+            }
+            .book-stage.state-closed-back {
+                transform: translateX(25%);
+            }
+        }
+
+        /* El libro físico (mitad derecha actúa como eje de rotación central / lomo) */
+        .book {
+            position: relative;
+            width: 50%;
+            height: 100%;
+            left: 50%;
+            transform-style: preserve-3d;
+        }
+
+        /* ==========================================================================
+           HOJAS (SHEETS) Y CARAS (ANVERSO / REVERSO)
+           ========================================================================== */
+        .sheet {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform var(--flip-duration) cubic-bezier(0.645, 0.045, 0.355, 1);
+            cursor: pointer;
+        }
+
+        .sheet.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        .face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .face-front {
+            border-radius: 3px 16px 16px 3px;
+            background-color: var(--paper-base);
+            box-shadow: 
+                inset 16px 0 28px -12px rgba(24, 20, 15, 0.22),
+                inset -2px 0 4px rgba(0, 0, 0, 0.06),
+                4px 8px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        .face-back {
+            transform: rotateY(180deg);
+            border-radius: 16px 3px 3px 16px;
+            background-color: var(--paper-base);
+            box-shadow: 
+                inset -16px 0 28px -12px rgba(24, 20, 15, 0.22),
+                inset 2px 0 4px rgba(0, 0, 0, 0.06),
+                -4px 8px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        /* Textura granulada sutil de papel algodón */
+        .paper-texture {
+            background-image: 
+                radial-gradient(rgba(139, 115, 85, 0.06) 1px, transparent 0),
+                linear-gradient(to right, rgba(0,0,0,0.03) 0%, transparent 6%, transparent 94%, rgba(0,0,0,0.02) 100%);
+            background-size: 16px 16px, 100% 100%;
+        }
+
+        /* Pliegue realista del lomo en páginas interiores */
+        .face-front.paper-page::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 0;
+            width: 28px;
+            background: linear-gradient(to right, rgba(30, 24, 18, 0.16), rgba(30, 24, 18, 0.04) 45%, transparent);
+            pointer-events: none;
+        }
+
+        .face-back.paper-page::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            right: 0;
+            width: 28px;
+            background: linear-gradient(to left, rgba(30, 24, 18, 0.16), rgba(30, 24, 18, 0.04) 45%, transparent);
+            pointer-events: none;
+        }
+
+        .face-front.paper-page {
+            border-right: 3px solid var(--paper-edge);
+        }
+        .face-back.paper-page {
+            border-left: 3px solid var(--paper-edge);
+        }
+
+        /* ==========================================================================
+           TAPA DURA (PORTADA Y CONTRAPORTADA EN CUERO OSCURO Y ORO)
+           ========================================================================== */
+        .hardcover {
+            background: linear-gradient(145deg, #26221f 0%, #171513 55%, #110f0e 100%);
+            color: var(--gold-foil);
+            border: 1px solid rgba(212, 163, 89, 0.25);
+        }
+
+        .hardcover::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image: radial-gradient(rgba(212, 163, 89, 0.07) 1px, transparent 0);
+            background-size: 6px 6px;
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .cover-spine-crease {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 18px;
+            background: linear-gradient(to right, rgba(0,0,0,0.6), rgba(255,255,255,0.06) 45%, rgba(0,0,0,0.45));
+            z-index: 5;
+        }
+
+        .gold-border-frame {
+            border: 1.5px solid rgba(212, 163, 89, 0.45);
+            box-shadow: inset 0 0 0 4px rgba(23, 21, 19, 0.8), inset 0 0 0 5px rgba(212, 163, 89, 0.22);
+        }
+
+        .gold-text-foil {
+            background: linear-gradient(135deg, #f5d696 0%, #d4a359 45%, #b57c34 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* ==========================================================================
+           PESTAÑAS / MARCADORES LATERALES DE NAVEGACIÓN (BOOKMARKS)
+           ========================================================================== */
+        .bookmarks-rail {
+            position: absolute;
+            top: 28px;
+            right: -34px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 5;
+            transition: opacity 0.4s ease, transform 0.4s ease;
+        }
+
+        .bookmark-tab {
+            width: 38px;
+            height: 36px;
+            border-radius: 0 8px 8px 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 0.85rem;
+            box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.35);
+            cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+            position: relative;
+            border: 1px solid rgba(255,255,255,0.15);
+            border-left: none;
+        }
+
+        .bookmark-tab:hover {
+            width: 46px;
+            transform: translateX(4px);
+        }
+
+        .bookmark-tab.active {
+            width: 48px;
+            transform: translateX(6px);
+            box-shadow: 4px 4px 12px rgba(0, 0, 0, 0.5);
+            outline: 2px solid var(--gold-foil);
+        }
+
+        .bookmark-tab .tab-tooltip {
+            position: absolute;
+            left: 54px;
+            background: #1c1917;
+            color: #faf6ee;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 500;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateX(-6px);
+            transition: all 0.2s ease;
+            border: 1px solid rgba(212, 163, 89, 0.35);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .bookmark-tab:hover .tab-tooltip {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* ==========================================================================
+           SCROLL INTERNO LIMPIO EN PÁGINAS CON MUCHO CONTENIDO
+           ========================================================================== */
+        .page-scroll-area {
+            flex: 1;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(140, 132, 120, 0.35) transparent;
+        }
+
+        .page-scroll-area::-webkit-scrollbar {
+            width: 4px;
+        }
+        .page-scroll-area::-webkit-scrollbar-thumb {
+            background-color: rgba(140, 132, 120, 0.35);
+            border-radius: 9999px;
+        }
+
+        .interactive-zone {
+            cursor: auto;
+        }
+
+        /* ==========================================================================
+           ADAPTACIÓN RESPONSIVA PARA MÓVILES (VISTA DE UNA SOLA PÁGINA)
+           ========================================================================== */
+        @media (max-width: 767px) {
+            :root {
+                --book-width: 92vw;
+                --book-height: 74vh;
+            }
+
+            .book-stage {
+                transform: none !important;
+            }
+
+            .book {
+                width: 100%;
+                left: 0;
+            }
+
+            .bookmarks-rail {
+                top: auto;
+                bottom: -36px;
+                right: 12px;
+                left: 12px;
+                flex-direction: row;
+                justify-content: center;
+                gap: 6px;
+            }
+
+            .bookmark-tab {
+                width: 34px;
+                height: 32px;
+                border-radius: 0 0 8px 8px;
+                border-left: 1px solid rgba(255,255,255,0.15);
+                border-top: none;
+            }
+
+            .bookmark-tab:hover,
+            .bookmark-tab.active {
+                width: 34px;
+                height: 38px;
+                transform: translateY(4px);
+            }
+
+            .bookmark-tab .tab-tooltip {
+                display: none;
+            }
+        }
+
+        /* Modo lectura ampliado */
+        body.reading-mode .top-header {
+            opacity: 0;
+            pointer-events: none;
+            height: 0;
+            overflow: hidden;
+            padding: 0;
+        }
+        body.reading-mode {
+            --book-width: min(96vw, 1220px);
+            --book-height: min(85vh, 770px);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======================================================================
+         BARRA SUPERIOR DISCRETA (TÍTULO, CORREO COPIABLE Y SELECTOR DE IDIOMA ES|EN)
+         ====================================================================== -->
+    <header class="top-header w-full max-w-6xl mx-auto px-4 pt-3 pb-1 flex items-center justify-between gap-2 text-stone-300 z-20 transition-all duration-300">
+        <div class="flex items-center gap-2.5 min-w-0">
+            <span class="w-2.5 h-2.5 rounded-full bg-amber-500 shadow-[0_0_8px_#f59e0b] shrink-0"></span>
+            <span class="text-xs sm:text-sm font-medium tracking-wide text-stone-200 truncate">
+                José Fernando García Quintero <span class="text-stone-500 mx-1 hidden sm:inline">—</span> <span class="text-stone-400 hidden sm:inline" data-i18n="headerSubtitle">Portafolio Editorial 2026</span>
+            </span>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-3 text-xs text-stone-400 shrink-0">
+            <!-- Insignia de correo con copia en un clic -->
+            <button type="button" onclick="copyEmail('headerCopyLabel')"
+                class="hidden md:inline-flex items-center gap-1.5 bg-stone-900/80 hover:bg-stone-800 border border-stone-700/80 hover:border-amber-500/40 px-2.5 py-1 rounded-full text-stone-300 transition-colors cursor-pointer"
+                title="Copiar correo / Copy email">
+                <i class="ph-fill ph-envelope-simple text-amber-400"></i>
+                <span class="font-mono-code text-[11px]" id="headerCopyLabel">garciaquintero00@gmail.com</span>
+            </button>
+
+            <!-- Selector de Idioma Tipo Sello Editorial (ES | EN) -->
+            <button type="button" id="langToggleBtn" aria-label="Cambiar idioma / Switch language"
+                class="group relative inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gradient-to-b from-stone-800 to-stone-900 border border-amber-500/45 hover:border-amber-400 text-amber-200 shadow-[0_2px_10px_rgba(0,0,0,0.45)] transition-all duration-200 cursor-pointer">
+                <span class="w-4 h-4 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-[10px] text-amber-300">
+                    <i class="ph-fill ph-translate"></i>
+                </span>
+                <span class="font-mono-code text-[11px] font-semibold tracking-wider flex items-center gap-1">
+                    <span id="langBadgeEs" class="text-amber-300 underline decoration-amber-400 decoration-2 underline-offset-4">ES</span>
+                    <span class="text-stone-500">|</span>
+                    <span id="langBadgeEn" class="text-stone-400">EN</span>
+                </span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         ESCENARIO 3D DEL LIBRO INTERACTIVO (INSTANCIA ÚNICA)
+         ====================================================================== -->
+    <main class="scene-wrapper" id="sceneWrapper">
+        <div class="book-stage state-closed-front" id="bookStage">
+            
+            <!-- PESTAÑAS LATERALES DE NAVEGACIÓN (BOOKMARKS) -->
+            <nav class="bookmarks-rail" id="bookmarksRail" aria-label="Marcadores de capítulos">
+                <button class="bookmark-tab bg-stone-800 active" data-target-spread="0" title="Portada">
+                    <i class="ph-fill ph-book-bookmark"></i>
+                    <span class="tab-tooltip" data-i18n="tabCover">Portada</span>
+                </button>
+                <button class="bookmark-tab bg-amber-700" data-target-spread="1" title="Acerca de Mí & Educación">
+                    <i class="ph-fill ph-graduation-cap"></i>
+                    <span class="tab-tooltip" data-i18n="tabAbout">Cap. I — Perfil & Educación</span>
+                </button>
+                <button class="bookmark-tab bg-emerald-800" data-target-spread="1" title="Habilidades Técnicas y Blandas">
+                    <i class="ph-fill ph-cpu"></i>
+                    <span class="tab-tooltip" data-i18n="tabSkills">Cap. II — Habilidades</span>
+                </button>
+                <button class="bookmark-tab bg-sky-800" data-target-spread="2" title="SaaS Sistema de Gestión de Lavandería">
+                    <i class="ph-fill ph-washing-machine"></i>
+                    <span class="tab-tooltip" data-i18n="tabLaundry">Cap. III — SaaS Lavandería</span>
+                </button>
+                <button class="bookmark-tab bg-purple-800" data-target-spread="2" title="Jaguar Saltarín">
+                    <i class="ph-fill ph-game-controller"></i>
+                    <span class="tab-tooltip" data-i18n="tabJaguar">Cap. IV — Jaguar Saltarín</span>
+                </button>
+                <button class="bookmark-tab bg-orange-800" data-target-spread="3" title="Más Proyectos">
+                    <i class="ph-fill ph-squares-four"></i>
+                    <span class="tab-tooltip" data-i18n="tabMore">Cap. V — Más Proyectos</span>
+                </button>
+                <button class="bookmark-tab bg-rose-800" data-target-spread="3" title="Contacto Directo">
+                    <i class="ph-fill ph-whatsapp-logo"></i>
+                    <span class="tab-tooltip" data-i18n="tabContact">Cap. VI — Contacto</span>
+                </button>
+            </nav>
+
+            <!-- CONTENEDOR DE LAS 4 HOJAS FÍSICAS (8 CARAS EN TOTAL) -->
+            <div class="book" id="book">
+
+                <!-- ============================================================
+                     HOJA 0: PORTADA (FRENTE) | PÁG 01 ACERCA DE MÍ Y EDUCACIÓ
+                     ============================================================ -->
+                <article class="sheet" id="sheet-0" data-index="0">
+                    <!-- ANVERSO: TAPA DURA PORTADA -->
+                    <div class="face face-front hardcover p-4 sm:p-7 justify-between select-none">
+                        <div class="cover-spine-crease left-0"></div>
+                        
+                        <div class="gold-border-frame w-full h-full rounded-xl p-4 sm:p-7 flex flex-col justify-between relative z-10">
+                            <!-- Detalle superior + Idiomas -->
+                            <div class="flex items-center justify-between gap-2 text-[10px] sm:text-xs tracking-[0.18em] uppercase text-amber-400/85">
+                                <span data-i18n="coverEdition">Currículum & Obras</span>
+                                <span class="font-mono-code px-2 py-0.5 rounded bg-amber-500/10 border border-amber-400/30 text-[10px] tracking-normal" data-i18n="coverLangs">Español Nativo · Inglés B1</span>
+                            </div>
+
+                            <!-- Título central grabado en oro -->
+                            <div class="my-auto text-center space-y-3 px-1">
+                                <div class="w-14 h-14 mx-auto rounded-2xl border border-amber-400/40 bg-stone-900/85 flex items-center justify-center shadow-lg">
+                                    <i class="ph-duotone ph-code-block text-3xl text-amber-400"></i>
+                                </div>
+                                <p class="text-[10px] sm:text-xs uppercase tracking-[0.28em] text-amber-300/85 font-semibold" data-i18n="coverBrand">
+                                    PORTAFOLIO PROFESIONAL
+                                </p>
+                                <h1 class="font-serif-editorial text-2xl sm:text-4xl lg:text-[40px] font-bold tracking-tight gold-text-foil leading-tight py-0.5">
+                                    José Fernando<br>García Quintero
+                                </h1>
+                                <div class="w-24 h-[1px] bg-gradient-to-r from-transparent via-amber-400/70 to-transparent mx-auto"></div>
+                                <p class="text-xs sm:text-sm text-stone-200 font-medium tracking-wide max-w-xs mx-auto" data-i18n="coverRole">
+                                    Ing. Informática | Desarrollador Full-Stack & Especialista en Datos
+                                </p>
+
+                                <!-- Sello / Medalla de Reconocimiento SACMEX -->
+                              
+                            </div>
+
+                            <!-- Indicador / Botón para abrir el libro -->
+                            <div class="flex flex-col items-center gap-1.5 pt-1">
+                                <button type="button" onclick="event.stopPropagation(); goToSpread(1);" class="interactive-zone group inline-flex items-center gap-2 px-5 py-2 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/50 text-amber-300 text-xs sm:text-sm font-medium transition-all duration-300 shadow-md">
+                                    <span data-i18n="coverOpenBtn">Abrir Portafolio</span>
+                                    <i class="ph ph-arrow-right group-hover:translate-x-1 transition-transform"></i>
+                                </button>
+                                <span class="text-[10px] text-stone-500 tracking-wider uppercase" data-i18n="coverHint">Haz clic en la portada para hojear</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- REVERSO DE PORTADA: PÁGINA 01 (ACERCA DE MÍ Y EDUCACIÓN) -->
+                    <div class="face face-back paper-page paper-texture p-5 sm:p-7 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2 mb-2.5">
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-amber-800 font-semibold" data-i18n="p1Chap">Capítulo I • Perfil</span>
+                            <span class="text-xs font-serif-editorial italic text-stone-500">José Fernando García</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-3">
+                            <!-- Acerca de mí -->
+                            <div>
+                                <h2 class="font-serif-editorial text-xl sm:text-2xl font-bold text-stone-900 leading-tight" data-i18n="p1Title">
+                                    Acerca de Mí
+                                </h2>
+                                <p class="text-[11px] font-semibold text-amber-800 mt-0.5" data-i18n="p1Sub">
+                                    Ing. Informática | Desarrollador Full-Stack & Especialista en Datos
+                                </p>
+                                <p class="text-xs text-stone-700 leading-relaxed mt-2" data-i18n="p1Bio">
+                                    Ingeniero en Informática egresado del Instituto Tecnológico de Colima, con formación complementaria en Ciencia de Datos. Desarrollo soluciones web Full-Stack utilizando tecnologías modernas como Next.js, React y Python. Apasionado por la creación de productos digitales funcionales y atractivos, con experiencia en proyectos de ecommerce, SaaS y desarrollo de videojuegos. Comprometido con el aprendizaje continuo y la aplicación de inteligencia artificial en proyectos reales.
+                                </p>
+                            </div>
+
+                            <!-- Formación Académica -->
+                            <div class="bg-white/75 border border-stone-300/80 rounded-xl p-3 space-y-2">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-stone-900 flex items-center gap-1.5">
+                                    <i class="ph-fill ph-graduation-cap text-amber-800 text-base"></i>
+                                    <span data-i18n="p1EduTitle">Formación Académica</span>
+                                </h3>
+                                <ul class="space-y-2 text-xs">
+                                    <li class="border-l-2 border-amber-700 pl-2.5">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <span class="font-bold text-stone-900" data-i18n="edu1Title">Ingeniería Informática</span>
+                                            <span class="font-mono-code text-[10px] text-amber-900 bg-amber-100 px-1.5 py-0.5 rounded">2020 - 2025</span>
+                                        </div>
+                                        <p class="text-[11px] text-stone-600" data-i18n="edu1Inst">Instituto Tecnológico de Colima</p>
+                                    </li>
+                                    <li class="border-l-2 border-emerald-700 pl-2.5">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <span class="font-bold text-stone-900" data-i18n="edu2Title">Diplomado en Ciencia de Datos</span>
+                                            <span class="font-mono-code text-[10px] text-emerald-900 bg-emerald-100 px-1.5 py-0.5 rounded">2023 - 2024</span>
+                                        </div>
+                                        <p class="text-[11px] text-stone-600" data-i18n="edu2Inst">TecNM campus Aguascalientes</p>
+                                    </li>
+                                    <li class="border-l-2 border-indigo-700 pl-2.5">
+                                        <div class="flex items-center justify-between gap-1">
+                                            <span class="font-bold text-stone-900" data-i18n="edu3Title">Diplomado en Física Cuántica</span>
+                                            <span class="font-mono-code text-[10px] text-indigo-900 bg-indigo-100 px-1.5 py-0.5 rounded" data-i18n="edu3Date">2025 - Actualidad</span>
+                                        </div>
+                                        <p class="text-[11px] text-stone-600" data-i18n="edu3Inst">TecNM Instituto Tecnológico de Mérida</p>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Reconocimiento + Idiomas -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div class="bg-amber-900/10 border border-amber-800/25 rounded-xl p-2.5">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1">
+                                        <i class="ph-fill ph-trophy text-amber-700"></i> <span data-i18n="p1AwardLabel">Reconocimiento</span>
+                                    </p>
+                                    <p class="text-xs font-bold text-stone-900 mt-0.5" data-i18n="p1AwardName">Concurso "Tu Videojuego SACMEX"</p>
+                                    <p class="text-[10px] text-stone-600" data-i18n="p1AwardDetail">Participación Destacada · CDMX 2018</p>
+                                </div>
+                                <div class="bg-stone-200/70 border border-stone-300/80 rounded-xl p-2.5">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-stone-800 flex items-center gap-1">
+                                        <i class="ph-fill ph-globe-hemisphere-west text-stone-700"></i> <span data-i18n="p1LangLabel">Idiomas</span>
+                                    </p>
+                                    <p class="text-xs font-semibold text-stone-900 mt-0.5" data-i18n="p1LangEs">Español — Nativo</p>
+                                    <p class="text-[11px] text-stone-700" data-i18n="p1LangEn">Inglés — B1 (Intermedio)</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span>01</span>
+                            <span data-i18n="prevCoverHint">← Volver a Portada</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ============================================================
+                     HOJA 1: PÁG 02 HABILIDADES TÉCNICAS Y BLANDAS (FRENTE) | PÁG 03 SAAS LAVANDERÍA (REVERSO)
+                     ============================================================ -->
+                <article class="sheet" id="sheet-1" data-index="1">
+                    <!-- ANVERSO: PÁGINA 02 (HABILIDADES TÉCNICAS Y BLANDAS) -->
+                    <div class="face face-front paper-page paper-texture p-5 sm:p-7 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2 mb-2.5">
+                            <span class="text-xs font-serif-editorial italic text-stone-500" data-i18n="p2HeaderLeft">Competencias</span>
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-emerald-800 font-semibold" data-i18n="p2Chap">Capítulo II • Habilidades</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-2.5">
+                            <div>
+                                <h2 class="font-serif-editorial text-xl sm:text-2xl font-bold text-stone-900" data-i18n="p2Title">
+                                    Habilidades Técnicas y Blandas
+                                </h2>
+                                <p class="text-[11px] text-stone-600 mt-0.5" data-i18n="p2Sub">
+                                    Stack multidisciplinario orientado a desarrollo Full-Stack, Ciencia de Datos, IA y Game Dev.
+                                </p>
+                            </div>
+
+                            <!-- Lenguajes & Frontend -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div class="bg-white/75 border border-stone-300/80 rounded-xl p-2.5 shadow-sm">
+                                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5 mb-1.5">
+                                        <i class="ph-fill ph-code text-amber-600"></i> <span data-i18n="skillLangTitle">Lenguajes</span>
+                                    </h3>
+                                    <div class="flex flex-wrap gap-1">
+                                        <span class="px-2 py-0.5 rounded-md bg-yellow-50 border border-yellow-200 text-yellow-900 text-[11px] font-medium">Python</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium">JavaScript</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-medium">TypeScript</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-medium">GDScript</span>
+                                    </div>
+                                </div>
+
+                                <div class="bg-white/75 border border-stone-300/80 rounded-xl p-2.5 shadow-sm">
+                                    <h3 class="text-[11px] font-bold uppercase tracking-wider text-sky-900 flex items-center gap-1.5 mb-1.5">
+                                        <i class="ph-fill ph-browsers text-sky-600"></i> <span data-i18n="skillFrontTitle">Frontend</span>
+                                    </h3>
+                                    <div class="flex flex-wrap gap-1">
+                                        <span class="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-900 text-[11px] font-medium">React</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-stone-900 text-white text-[11px] font-medium">Next.js</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-cyan-50 border border-cyan-200 text-cyan-900 text-[11px] font-medium">Tailwind CSS</span>
+                                        <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-300 text-slate-900 text-[11px] font-medium">ShadCN UI</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Backend & Datos -->
+                            <div class="bg-white/75 border border-stone-300/80 rounded-xl p-2.5 shadow-sm">
+                                <h3 class="text-[11px] font-bold uppercase tracking-wider text-emerald-900 flex items-center gap-1.5 mb-1.5">
+                                    <i class="ph-fill ph-database text-emerald-600"></i> <span data-i18n="skillBackTitle">Backend & Datos</span>
+                                </h3>
+                                <div class="flex flex-wrap gap-1">
+                                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-medium">Node.js</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-teal-50 border border-teal-200 text-teal-900 text-[11px] font-medium">SQL</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-blue-50 border border-blue-200 text-blue-900 text-[11px] font-medium">PostgreSQL</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-stone-100 border border-stone-300 text-stone-900 text-[11px] font-medium">REST APIs</span>
+                                </div>
+                            </div>
+
+                            <!-- Herramientas & IA -->
+                            <div class="bg-white/75 border border-stone-300/80 rounded-xl p-2.5 shadow-sm">
+                                <h3 class="text-[11px] font-bold uppercase tracking-wider text-purple-900 flex items-center gap-1.5 mb-1.5">
+                                    <i class="ph-fill ph-wrench text-purple-600"></i> <span data-i18n="skillToolsTitle">Herramientas & IA</span>
+                                </h3>
+                                <div class="flex flex-wrap gap-1">
+                                    <span class="px-2 py-0.5 rounded-md bg-orange-50 border border-orange-200 text-orange-900 text-[11px] font-medium">Git</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-stone-800 text-white text-[11px] font-medium">GitHub</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-indigo-50 border border-indigo-200 text-indigo-900 text-[11px] font-medium">Godot</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-pink-50 border border-pink-200 text-pink-900 text-[11px] font-medium">Figma</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-violet-50 border border-violet-200 text-violet-900 text-[11px] font-medium">GenKit AI</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-amber-50 border border-amber-200 text-amber-900 text-[11px] font-medium">TensorFlow</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-900 text-[11px] font-medium">OpenCV</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-300 text-slate-800 text-[11px] font-medium">Flask</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-rose-50 border border-rose-200 text-rose-900 text-[11px] font-medium">ibisPaintX</span>
+                                    <span class="px-2 py-0.5 rounded-md bg-sky-50 border border-sky-200 text-sky-900 text-[11px] font-medium">Audacity</span>
+                                </div>
+                            </div>
+
+                            <!-- Habilidades Blandas -->
+                            <div class="bg-amber-900/5 border border-amber-900/20 rounded-xl p-2.5">
+                                <h3 class="text-[11px] font-bold uppercase tracking-wider text-amber-900 flex items-center gap-1.5 mb-1.5">
+                                    <i class="ph-fill ph-users-three text-amber-700"></i> <span data-i18n="skillSoftTitle">Habilidades Blandas</span>
+                                </h3>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span class="px-2.5 py-0.5 rounded-full bg-white border border-stone-300 text-stone-800 text-[11px] font-medium" data-i18n="soft1">Trabajo en equipo</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-white border border-stone-300 text-stone-800 text-[11px] font-medium" data-i18n="soft2">Resolución de problemas</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-white border border-stone-300 text-stone-800 text-[11px] font-medium" data-i18n="soft3">Adaptabilidad</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-white border border-stone-300 text-stone-800 text-[11px] font-medium" data-i18n="soft4">Aprendizaje continuo</span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-white border border-stone-300 text-stone-800 text-[11px] font-medium" data-i18n="soft5">Resiliencia</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span data-i18n="nextChapHint">Siguiente Capítulo →</span>
+                            <span>02</span>
+                        </div>
+                    </div>
+
+                    <!-- REVERSO: PÁGINA 03 (PROYECTO DESTACADO: SAAS - SISTEMA DE GESTIÓN DE LAVANDERÍA) -->
+                    <div class="face face-back paper-page paper-texture p-5 sm:p-7 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2 mb-2.5">
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-sky-800 font-semibold" data-i18n="p3Chap">Capítulo III • Proyecto 01</span>
+                            <span class="text-xs font-serif-editorial italic text-stone-500">2024 - 2025</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-3">
+                            <!-- Cabecera del proyecto -->
+                            <div class="rounded-2xl bg-gradient-to-br from-sky-900 via-sky-800 to-slate-900 p-4 text-white shadow-md relative overflow-hidden">
+                                <div class="flex items-start justify-between gap-2 relative z-10">
+                                    <div>
+                                        <span class="inline-block px-2 py-0.5 rounded-md bg-sky-400/20 border border-sky-300/30 text-sky-200 text-[10px] font-mono-code uppercase tracking-wider mb-1.5" data-i18n="p3Badge">
+                                            Residencia Profesional • 2024 - 2025
+                                        </span>
+                                        <h2 class="font-serif-editorial text-lg sm:text-xl font-bold leading-snug" data-i18n="p3Title">
+                                            SaaS — Sistema de Gestión de Lavandería
+                                        </h2>
+                                    </div>
+                                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center shrink-0">
+                                        <i class="ph-duotone ph-washing-machine text-2xl text-sky-300"></i>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-sky-100/95 mt-2 leading-relaxed" data-i18n="p3Desc">
+                                    Desarrollo completo de una plataforma SaaS para la administración de una lavandería: gestión de pedidos, clientes, pagos y reportes. Arquitectura escalable con autenticación, roles de usuario y panel de administración.
+                                </p>
+                            </div>
+
+                            <!-- Características clave -->
+                            <div class="space-y-2">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-stone-800" data-i18n="p3ArchTitle">Arquitectura y Módulos</h3>
+                                <ul class="space-y-1.5 text-xs text-stone-700">
+                                    <li class="flex items-start gap-2 bg-white/65 p-2 rounded-lg border border-stone-200/80">
+                                        <i class="ph-fill ph-shield-check text-sky-700 text-base mt-0.5 shrink-0"></i>
+                                        <span data-i18n="p3Feat1"><strong>Autenticación y Roles de Usuario:</strong> Control de acceso granular para administradores y personal operativo.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2 bg-white/65 p-2 rounded-lg border border-stone-200/80">
+                                        <i class="ph-fill ph-receipt text-sky-700 text-base mt-0.5 shrink-0"></i>
+                                        <span data-i18n="p3Feat2"><strong>Gestión Integral de Pedidos y Pagos:</strong> Seguimiento de órdenes, estados de servicio, clientes y reportes financieros.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2 bg-white/65 p-2 rounded-lg border border-stone-200/80">
+                                        <i class="ph-fill ph-chart-line-up text-sky-700 text-base mt-0.5 shrink-0"></i>
+                                        <span data-i18n="p3Feat3"><strong>Panel Administrativo Escalable:</strong> Base de datos relacional en PostgreSQL y APIs en Node.js con métricas en tiempo real.</span>
+                                    </li>
+                                </ul>
+                            </div>
+
+                            <!-- Stack usado -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                <div class="flex flex-wrap gap-1">
+                                    <span class="px-2 py-0.5 rounded bg-stone-900 text-white text-[10px] font-mono-code">Next.js</span>
+                                    <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-300 text-[10px] font-mono-code">React</span>
+                                    <span class="px-2 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-300 text-[10px] font-mono-code">TypeScript</span>
+                                    <span class="px-2 py-0.5 rounded bg-cyan-100 text-cyan-900 border border-cyan-300 text-[10px] font-mono-code">Tailwind CSS</span>
+                                    <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 border border-indigo-300 text-[10px] font-mono-code">PostgreSQL</span>
+                                    <span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-300 text-[10px] font-mono-code">Node.js</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span>03</span>
+                            <span data-i18n="prevPageHint">← Página Anterior</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ============================================================
+                     HOJA 2: PÁG 04 JAGUAR SALTARÍN (FRENTE) | PÁG 05 MÁS PROYECTOS (REVERSO)
+                     ============================================================ -->
+                <article class="sheet" id="sheet-2" data-index="2">
+                    <!-- ANVERSO: PÁGINA 04 (PROYECTO DESTACADO: JAGUAR SALTARÍN) -->
+                    <div class="face face-front paper-page paper-texture p-5 sm:p-7 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2 mb-2.5">
+                            <span class="text-xs font-serif-editorial italic text-stone-500">2023 - 2024</span>
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-purple-800 font-semibold" data-i18n="p4Chap">Capítulo IV • Proyecto 02</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-3">
+                            <!-- Cabecera estética oscura / selva y aventura -->
+                            <div class="rounded-2xl bg-gradient-to-br from-emerald-950 via-purple-950 to-stone-900 p-4 text-white shadow-md border border-amber-400/25">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <span class="inline-block px-2 py-0.5 rounded-md bg-amber-400/20 border border-amber-300/35 text-amber-200 text-[10px] font-mono-code uppercase tracking-wider mb-1.5" data-i18n="p4Badge">
+                                            Videojuego de Plataformas • 2023 - 2024
+                                        </span>
+                                        <h2 class="font-serif-editorial text-lg sm:text-xl font-bold leading-snug" data-i18n="p4Title">
+                                            Jaguar Saltarín — Videojuego de Plataformas
+                                        </h2>
+                                    </div>
+                                    <div class="w-10 h-10 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
+                                        <i class="ph-duotone ph-game-controller text-2xl text-amber-300"></i>
+                                    </div>
+                                </div>
+                                <p class="text-xs text-stone-100/95 mt-2 leading-relaxed" data-i18n="p4Desc">
+                                    Videojuego de aventura y acción desarrollado en Godot con arte original e integración de audio personalizado, combinando mecánicas dinámicas en un entorno interactivo. Reconocido en competencias escolares por su diseño y jugabilidad.
+                                </p>
+                            </div>
+
+                            <!-- Pilares del desarrollo -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                <div class="bg-white/75 border border-stone-300/80 rounded-xl p-2.5">
+                                    <div class="flex items-center gap-1.5 text-purple-900 font-bold text-xs mb-1">
+                                        <i class="ph-fill ph-sparkle text-purple-600"></i> <span data-i18n="p4Card1Title">Jugabilidad & Plataformas</span>
+                                    </div>
+                                    <p class="text-[11px] text-stone-600 leading-relaxed" data-i18n="p4Card1Desc">
+                                        Físicas responsivas en Godot Engine, diseño de niveles desafiantes, enemigos dinámicos y controles pulidos.
+                                    </p>
+                                </div>
+
+                                <div class="bg-white/75 border border-stone-300/80 rounded-xl p-2.5">
+                                    <div class="flex items-center gap-1.5 text-emerald-900 font-bold text-xs mb-1">
+                                        <i class="ph-fill ph-paint-brush-broad text-emerald-600"></i> <span data-i18n="p4Card2Title">Arte & Audio Original</span>
+                                    </div>
+                                    <p class="text-[11px] text-stone-600 leading-relaxed" data-i18n="p4Card2Desc">
+                                        Ilustración y sprites creados desde cero en ibisPaintX junto con efectos de sonido y música editados en Audacity.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- Reconocimiento destacado -->
+                            <div class="bg-amber-900/10 border border-amber-800/25 rounded-xl p-2.5 flex items-center gap-2.5">
+                                <i class="ph-fill ph-trophy text-amber-700 text-xl shrink-0"></i>
+                                <p class="text-[11px] text-stone-800 leading-snug" data-i18n="p4AwardNote">
+                                    <strong>Distinción Académica:</strong> Reconocido en competencias escolares por su diseño visual, creatividad y experiencia de juego.
+                                </p>
+                            </div>
+
+                            <!-- Tags -->
+                            <div class="flex flex-wrap gap-1.5 pt-0.5">
+                                <span class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-900 border border-indigo-200 text-[10px] font-mono-code">Godot</span>
+                                <span class="px-2 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-200 text-[10px] font-mono-code">GDScript</span>
+                                <span class="px-2 py-0.5 rounded bg-rose-100 text-rose-900 border border-rose-200 text-[10px] font-mono-code">ibisPaintX</span>
+                                <span class="px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-200 text-[10px] font-mono-code">Audacity</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span data-i18n="moreProjectsHint">Más Proyectos →</span>
+                            <span>04</span>
+                        </div>
+                    </div>
+
+                    <!-- REVERSO: PÁGINA 05 (MÁS PROYECTOS: GLEAM GALLERY ECOMMERCE, PORTAFOLIO WEB PERSONAL CON IA, APLICACIÓN MÓVIL DE VENTAS) -->
+                    <div class="face face-back paper-page paper-texture p-5 sm:p-7 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2 mb-2">
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-orange-800 font-semibold" data-i18n="p5Chap">Capítulo V • Ecosistema</span>
+                            <span class="text-xs font-serif-editorial italic text-stone-500" data-i18n="p5HeaderRight">Web, IA & Móvil</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-2.5">
+                            <div>
+                                <h2 class="font-serif-editorial text-xl sm:text-2xl font-bold text-stone-900" data-i18n="p5Title">
+                                    Más Proyectos
+                                </h2>
+                            </div>
+
+                            <!-- Proyecto 1: Gleam Gallery Ecommerce -->
+                            <div class="bg-white/80 border-l-4 border-l-fuchsia-700 border border-stone-300/80 rounded-r-xl p-2.5 shadow-sm">
+                                <div class="flex items-center justify-between gap-1">
+                                    <h3 class="text-xs font-bold text-stone-900 flex items-center gap-1.5">
+                                        <i class="ph-duotone ph-shopping-bag text-fuchsia-700 text-base"></i>
+                                        <span data-i18n="projEcomTitle">Gleam Gallery — Ecommerce</span>
+                                    </h3>
+                                    <span class="text-[10px] font-mono-code bg-fuchsia-100 text-fuchsia-900 px-1.5 py-0.5 rounded">2024</span>
+                                </div>
+                                <p class="text-[11px] text-stone-600 mt-1 leading-relaxed" data-i18n="projEcomDesc">
+                                    Plataforma de comercio electrónico con catálogo de productos, carrito de compras, proceso de pago, gestión eficiente de inventario e integración con IA para recomendaciones.
+                                </p>
+                                <div class="flex flex-wrap gap-1 mt-1.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-stone-800 text-white text-[9px] font-mono-code">Next.js</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-cyan-50 border border-cyan-200 text-cyan-900 text-[9px] font-mono-code">Tailwind CSS</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-fuchsia-50 border border-fuchsia-200 text-fuchsia-900 text-[9px] font-mono-code">Ecommerce</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 text-[9px] font-mono-code">IA</span>
+                                </div>
+                            </div>
+
+                            <!-- Proyecto 2: Portafolio Web Personal con IA -->
+                            <div class="bg-white/80 border-l-4 border-l-sky-700 border border-stone-300/80 rounded-r-xl p-2.5 shadow-sm">
+                                <div class="flex items-center justify-between gap-1">
+                                    <h3 class="text-xs font-bold text-stone-900 flex items-center gap-1.5">
+                                        <i class="ph-duotone ph-sparkle text-sky-700 text-base"></i>
+                                        <span data-i18n="projPortTitle">Portafolio Web Personal con IA</span>
+                                    </h3>
+                                    <span class="text-[10px] font-mono-code bg-sky-100 text-sky-900 px-1.5 py-0.5 rounded">2024</span>
+                                </div>
+                                <p class="text-[11px] text-stone-600 mt-1 leading-relaxed" data-i18n="projPortDesc">
+                                    Sitio web profesional responsivo con integración de IA para generación automática de descripciones de proyectos, secciones de habilidades, proyectos y contacto.
+                                </p>
+                                <div class="flex flex-wrap gap-1 mt-1.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-stone-800 text-white text-[9px] font-mono-code">Next.js</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 text-[9px] font-mono-code">React</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-blue-50 border border-blue-200 text-blue-900 text-[9px] font-mono-code">TypeScript</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-cyan-50 border border-cyan-200 text-cyan-900 text-[9px] font-mono-code">Tailwind CSS</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-300 text-slate-900 text-[9px] font-mono-code">ShadCN UI</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-violet-50 border border-violet-200 text-violet-900 text-[9px] font-mono-code">GenKit AI</span>
+                                </div>
+                            </div>
+
+                            <!-- Proyecto 3: Aplicación Móvil de Ventas -->
+                            <div class="bg-white/80 border-l-4 border-l-emerald-700 border border-stone-300/80 rounded-r-xl p-2.5 shadow-sm">
+                                <div class="flex items-center justify-between gap-1">
+                                    <h3 class="text-xs font-bold text-stone-900 flex items-center gap-1.5">
+                                        <i class="ph-duotone ph-device-mobile text-emerald-700 text-base"></i>
+                                        <span data-i18n="projAppTitle">Aplicación Móvil de Ventas</span>
+                                    </h3>
+                                    <span class="text-[10px] font-mono-code bg-emerald-100 text-emerald-900 px-1.5 py-0.5 rounded">Mobile + ML</span>
+                                </div>
+                                <p class="text-[11px] text-stone-600 mt-1 leading-relaxed" data-i18n="projAppDesc">
+                                    Ecommerce app desarrollada con Flutter que permite a los usuarios comprar y vender productos de manera sencilla y rápida con modelos de visión por computadora y ML.
+                                </p>
+                                <div class="flex flex-wrap gap-1 mt-1.5">
+                                    <span class="px-1.5 py-0.5 rounded bg-sky-50 border border-sky-200 text-sky-900 text-[9px] font-mono-code">Flutter</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-yellow-50 border border-yellow-200 text-yellow-900 text-[9px] font-mono-code">Python</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-emerald-50 border border-emerald-200 text-emerald-900 text-[9px] font-mono-code">OpenCV</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-900 text-[9px] font-mono-code">TensorFlow</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-orange-50 border border-orange-200 text-orange-900 text-[9px] font-mono-code">Scikit-learn</span>
+                                    <span class="px-1.5 py-0.5 rounded bg-stone-100 border border-stone-300 text-stone-800 text-[9px] font-mono-code">Flask</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span>05</span>
+                            <span data-i18n="prevPageHint">← Página Anterior</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- ============================================================
+                     HOJA 3: PÁG 06 CONTACTO (FRENTE) | CONTRAPORTADA (REVERSO)
+                     ============================================================ -->
+                <article class="sheet" id="sheet-3" data-index="3">
+                    <!-- ANVERSO: PÁGINA 06 (CONTACTO DIRECTO) -->
+                    <div class="face face-front paper-page paper-texture p-5 sm:p-7 flex flex-col justify-between">
+                        <div class="flex items-center justify-between border-b border-stone-300/80 pb-2 mb-2.5">
+                            <span class="text-xs font-serif-editorial italic text-stone-500" data-i18n="p6HeaderLeft">Conectemos</span>
+                            <span class="text-[11px] font-mono-code uppercase tracking-widest text-rose-800 font-semibold" data-i18n="p6Chap">Capítulo VI • Contacto</span>
+                        </div>
+
+                        <div class="page-scroll-area pr-1 space-y-2.5">
+                            <div>
+                                <h2 class="font-serif-editorial text-xl sm:text-2xl font-bold text-stone-900" data-i18n="p6Title">
+                                    Contacto Directo
+                                </h2>
+                                <p class="text-xs text-stone-600 mt-0.5" data-i18n="p6Sub">
+                                    ¿Tienes un proyecto web, sistema SaaS, solución con IA o videojuego? Escríbeme directo a WhatsApp o correo.
+                                </p>
+                            </div>
+
+                            <!-- Tarjeta CTA Directa a WhatsApp -->
+                            <a id="directWhatsappLink"
+                               href="https://api.whatsapp.com/send/?phone=5213122193244&text=Chat&type=phone_number&app_absent=0"
+                               target="_blank"
+                               rel="noopener noreferrer"
+                               onclick="event.stopPropagation()"
+                               class="interactive-zone flex items-center justify-between p-2.5 rounded-xl bg-gradient-to-r from-emerald-700 to-emerald-600 hover:from-emerald-600 hover:to-emerald-500 text-white shadow-md transition-all group border border-emerald-500/40">
+                                <div class="flex items-center gap-2.5">
+                                    <div class="w-9 h-9 rounded-lg bg-white/15 flex items-center justify-center shrink-0">
+                                        <i class="ph-fill ph-whatsapp-logo text-xl text-white"></i>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs font-bold leading-tight" data-i18n="waCardTitle">Chatear directo por WhatsApp</p>
+                                        <p class="text-[11px] font-mono-code text-emerald-100 mt-0.5">+52 312 219-3244</p>
+                                    </div>
+                                </div>
+                                <span class="inline-flex items-center gap-1 text-[11px] font-medium bg-black/20 px-2.5 py-1 rounded-lg group-hover:translate-x-0.5 transition-transform">
+                                    <span data-i18n="waCardBtn">Abrir</span> <i class="ph ph-arrow-up-right"></i>
+                                </span>
+                            </a>
+
+                            <!-- Tarjeta de Correo Directo con Copia en un Clic -->
+                            <div class="interactive-zone flex items-center justify-between p-2.5 rounded-xl bg-white/85 border border-stone-300/90 shadow-sm" onclick="event.stopPropagation()">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <div class="w-8 h-8 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                                        <i class="ph-fill ph-envelope-simple text-lg"></i>
+                                    </div>
+                                    <div class="min-w-0">
+                                        <p class="text-[10px] font-semibold uppercase tracking-wider text-stone-500" data-i18n="emailCardLabel">Correo Electrónico</p>
+                                        <p class="text-xs font-mono-code font-medium text-stone-900 truncate">garciaquintero00@gmail.com</p>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" onclick="copyEmail('copyEmailLabel')" class="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 border border-stone-300 text-stone-800 text-[11px] font-medium transition-colors inline-flex items-center gap-1">
+                                        <i class="ph ph-copy text-xs"></i>
+                                        <span id="copyEmailLabel" data-i18n="btnCopyMail">Copiar</span>
+                                    </button>
+                                    <a href="mailto:garciaquintero00@gmail.com" class="p-1.5 rounded-lg bg-rose-800 hover:bg-rose-700 text-white transition-colors" title="Abrir cliente de correo">
+                                        <i class="ph ph-paper-plane-tilt text-xs"></i>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <!-- Formulario de contacto conectado a WhatsApp -->
+                            <form id="contactForm" class="space-y-2 bg-white/80 border border-stone-300/80 rounded-xl p-2.5 shadow-sm interactive-zone" onclick="event.stopPropagation()">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <div>
+                                        <label for="contactName" class="block text-[10px] font-semibold uppercase tracking-wider text-stone-600 mb-0.5" data-i18n="formNameLabel">Tu Nombre</label>
+                                        <input id="contactName" type="text" required placeholder="Ej. Ana López" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-stone-50 border border-stone-300 focus:outline-none focus:border-emerald-700 text-stone-900">
+                                    </div>
+                                    <div>
+                                        <label for="contactEmail" class="block text-[10px] font-semibold uppercase tracking-wider text-stone-600 mb-0.5" data-i18n="formEmailLabel">Correo o Empresa</label>
+                                        <input id="contactEmail" type="text" required placeholder="ana@empresa.com" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-stone-50 border border-stone-300 focus:outline-none focus:border-emerald-700 text-stone-900">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="contactSubject" class="block text-[10px] font-semibold uppercase tracking-wider text-stone-600 mb-0.5" data-i18n="formSubjectLabel">Asunto / Proyecto</label>
+                                    <select id="contactSubject" class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-stone-50 border border-stone-300 focus:outline-none focus:border-emerald-700 text-stone-900">
+                                        <option value="Desarrollo Web / Sistema SaaS" data-i18n="opt1">Desarrollo Web / Sistema SaaS</option>
+                                        <option value="Ciencia de Datos / Solución con IA" data-i18n="opt2">Ciencia de Datos / Solución con IA</option>
+                                        <option value="Desarrollo de Videojuego Indie" data-i18n="opt3">Desarrollo de Videojuego Indie</option>
+                                        <option value="Otro Mensaje" data-i18n="opt4">Otro Mensaje</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="contactMessage" class="block text-[10px] font-semibold uppercase tracking-wider text-stone-600 mb-0.5" data-i18n="formMsgLabel">Mensaje</label>
+                                    <textarea id="contactMessage" rows="2" required placeholder="Cuéntame sobre tu idea, tiempos y objetivos..." class="w-full px-2.5 py-1.5 text-xs rounded-lg bg-stone-50 border border-stone-300 focus:outline-none focus:border-emerald-700 text-stone-900 resize-none"></textarea>
+                                </div>
+
+                                <button type="submit" id="submitBtn" class="w-full py-2 px-4 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow">
+                                    <i class="ph-fill ph-whatsapp-logo text-base"></i>
+                                    <span id="submitBtnText" data-i18n="formSubmitBtn">Enviar Mensaje por WhatsApp</span>
+                                </button>
+
+                                <!-- Feedback visual tras redirigir a WhatsApp -->
+                                <div id="formFeedback" class="hidden rounded-lg bg-emerald-50 border border-emerald-300 p-2 text-emerald-900 text-[11px] flex items-center gap-2">
+                                    <i class="ph-fill ph-check-circle text-emerald-600 text-base shrink-0"></i>
+                                    <span data-i18n="formFeedbackText">¡Listo! Se abrió WhatsApp en una nueva pestaña con tu mensaje preparado.</span>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-2 border-t border-stone-300/70 text-[11px] text-stone-500 font-mono-code">
+                            <span data-i18n="closeBookHint">Cerrar Libro →</span>
+                            <span>06</span>
+                        </div>
+                    </div>
+
+                    <!-- REVERSO FINAL: CONTRAPORTADA (TAPA DURA TRASERA) -->
+                    <div class="face face-back hardcover p-4 sm:p-7 justify-between select-none">
+                        <div class="cover-spine-crease right-0"></div>
+
+                        <div class="gold-border-frame w-full h-full rounded-xl p-5 sm:p-7 flex flex-col justify-between items-center text-center relative z-10">
+                            <div class="text-[11px] tracking-[0.25em] uppercase text-amber-400/75 font-mono-code" data-i18n="backEndTag">
+                                Fin de la Edición
+                            </div>
+
+                            <div class="space-y-3 max-w-xs w-full">
+                                <div class="w-12 h-12 mx-auto rounded-full border border-amber-400/40 bg-stone-900/90 flex items-center justify-center">
+                                    <i class="ph-duotone ph-feather text-2xl text-amber-400"></i>
+                                </div>
+                                <h2 class="font-serif-editorial text-2xl sm:text-3xl font-bold gold-text-foil" data-i18n="backThanks">
+                                    Gracias por leer
+                                </h2>
+                                <p class="text-xs text-stone-300 leading-relaxed" data-i18n="backQuote">
+                                    "Ingeniería de software, ciencia de datos y creatividad digital al servicio de ideas reales."
+                                </p>
+
+                                <!-- Índice rápido en contraportada -->
+                                <div class="bg-stone-900/70 border border-amber-400/25 rounded-xl p-2.5 text-left space-y-1 interactive-zone" onclick="event.stopPropagation()">
+                                    <p class="text-[10px] font-mono-code uppercase tracking-wider text-amber-400 mb-1" data-i18n="backQuickNav">Acceso Rápido</p>
+                                    <div class="grid grid-cols-2 gap-1 text-[11px]">
+                                        <button type="button" onclick="goToSpread(1)" class="text-left text-stone-300 hover:text-amber-300 truncate" data-i18n="backNav1">• Perfil & Educación</button>
+                                        <button type="button" onclick="goToSpread(1)" class="text-left text-stone-300 hover:text-amber-300 truncate" data-i18n="backNav2">• Habilidades</button>
+                                        <button type="button" onclick="goToSpread(2)" class="text-left text-stone-300 hover:text-amber-300 truncate" data-i18n="backNav3">• SaaS Lavandería</button>
+                                        <button type="button" onclick="goToSpread(2)" class="text-left text-stone-300 hover:text-amber-300 truncate" data-i18n="backNav4">• Jaguar Saltarín</button>
+                                        <button type="button" onclick="goToSpread(3)" class="text-left text-stone-300 hover:text-amber-300 truncate" data-i18n="backNav5">• Más Proyectos</button>
+                                        <button type="button" onclick="goToSpread(3)" class="text-left text-stone-300 hover:text-amber-300 truncate" data-i18n="backNav6">• Contacto</button>
+                                    </div>
+                                </div>
+
+                                <div class="pt-1">
+                                    <p class="text-xs font-semibold text-amber-300">José Fernando García Quintero</p>
+                                    <p class="text-[10px] text-stone-400 font-mono-code">garciaquintero00@gmail.com • +52 312 219-3244</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 w-full flex flex-col items-center">
+                                <button type="button" onclick="event.stopPropagation(); goToSpread(0);" class="interactive-zone inline-flex items-center gap-2 px-5 py-2 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-200 text-xs sm:text-sm font-medium transition-all shadow-lg">
+                                    <i class="ph ph-arrow-counter-clockwise"></i>
+                                    <span data-i18n="backReturnBtn">Volver a la Portada</span>
+                                </button>
+                                <p class="text-[10px] font-mono-code text-stone-500" data-i18n="backCopyright">
+                                    © 2026 José Fernando García Quintero • Todos los derechos reservados
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- ======================================================================
+         CONTROLES INFERIORES DE NAVEGACIÓN DEL LIBRO
+         ====================================================================== -->
+    <footer class="w-full max-w-2xl mx-auto px-4 pb-4 pt-2 z-20">
+        <div class="bg-stone-900/90 backdrop-blur-md border border-stone-800 rounded-2xl px-3 sm:px-5 py-2.5 shadow-2xl flex items-center justify-between gap-2">
+            
+            <!-- Botón Anterior -->
+            <button type="button" id="prevBtn" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 disabled:opacity-35 disabled:pointer-events-none text-stone-200 text-xs sm:text-sm font-medium transition-all">
+                <i class="ph ph-caret-left text-base"></i>
+                <span data-i18n="navPrev">Anterior</span>
+            </button>
+
+            <!-- Indicador de Página / Vista Actual -->
+            <div class="flex flex-col items-center text-center">
+                <span id="pageIndicatorTitle" class="text-xs sm:text-sm font-semibold text-amber-300 tracking-wide">
+                    Portada
+                </span>
+                <span id="pageIndicatorSub" class="text-[10px] sm:text-[11px] font-mono-code text-stone-400">
+                    Tapa Dura • Currículum & Obras
+                </span>
+            </div>
+
+            <!-- Acciones Derecha: Siguiente + Modo Lectura -->
+            <div class="flex items-center gap-2">
+                <button type="button" id="nextBtn" class="inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-35 disabled:pointer-events-none text-stone-950 font-semibold text-xs sm:text-sm transition-all shadow-md">
+                    <span data-i18n="navNext">Siguiente</span>
+                    <i class="ph ph-caret-right text-base"></i>
+                </button>
+
+                <button type="button" id="readingModeBtn" title="Alternar modo lectura ampliado / Toggle reading mode" class="p-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-stone-300 hover:text-amber-300 transition-colors">
+                    <i class="ph ph-corners-out text-base" id="readingModeIcon"></i>
+                </button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ======================================================================
+         LÓGICA DE ANIMACIÓN 3D, INTERNACIONALIZACIÓN (ES|EN) Y WHATSAPP
+         ====================================================================== -->
+    <script>
+        /**
+         * Diccionario Bilingüe Completo (Español / Inglés)
+         */
+        const i18n = {
+            es: {
+                headerSubtitle: "Portafolio Editorial 2026",
+                tabCover: "Portada",
+                tabAbout: "Cap. I — Perfil & Educación",
+                tabSkills: "Cap. II — Habilidades",
+                tabLaundry: "Cap. III — SaaS Lavandería",
+                tabJaguar: "Cap. IV — Jaguar Saltarín",
+                tabMore: "Cap. V — Más Proyectos",
+                tabContact: "Cap. VI — Contacto",
+                coverEdition: "Currículum & Obras",
+                coverLangs: "Español Nativo · Inglés B1",
+                coverBrand: "PORTAFOLIO PROFESIONAL",
+                coverRole: "Ing. Informática | Desarrollador Full-Stack & Especialista en Datos",
+                coverAwardTitle: 'Concurso "Tu Videojuego SACMEX"',
+                coverAwardSub: "Participación Destacada · CDMX 2018",
+                coverOpenBtn: "Abrir Portafolio",
+                coverHint: "Haz clic en la portada para hojear",
+                p1Chap: "Capítulo I • Perfil",
+                p1Title: "Acerca de Mí",
+                p1Sub: "Ing. Informática | Desarrollador Full-Stack & Especialista en Datos",
+                p1Bio: "Ingeniero en Informática egresado del Instituto Tecnológico de Colima, con formación complementaria en Ciencia de Datos. Desarrollo soluciones web Full-Stack utilizando tecnologías modernas como Next.js, React y Python. Apasionado por la creación de productos digitales funcionales y atractivos, con experiencia en proyectos de ecommerce, SaaS y desarrollo de videojuegos. Comprometido con el aprendizaje continuo y la aplicación de inteligencia artificial en proyectos reales.",
+                p1EduTitle: "Formación Académica",
+                edu1Title: "Ingeniería Informática",
+                edu1Inst: "Instituto Tecnológico de Colima",
+                edu2Title: "Diplomado en Ciencia de Datos",
+                edu2Inst: "TecNM campus Aguascalientes",
+                edu3Title: "Diplomado en Física Cuántica",
+                edu3Date: "2025 - Actualidad",
+                edu3Inst: "TecNM Instituto Tecnológico de Mérida",
+                p1AwardLabel: "Reconocimiento",
+                p1AwardName: 'Concurso "Tu Videojuego SACMEX"',
+                p1AwardDetail: "Participación Destacada · CDMX 2018",
+                p1LangLabel: "Idiomas",
+                p1LangEs: "Español — Nativo",
+                p1LangEn: "Inglés — B1 (Intermedio)",
+                prevCoverHint: "← Volver a Portada",
+                p2HeaderLeft: "Competencias",
+                p2Chap: "Capítulo II • Habilidades",
+                p2Title: "Habilidades Técnicas y Blandas",
+                p2Sub: "Stack multidisciplinario orientado a desarrollo Full-Stack, Ciencia de Datos, IA y Game Dev.",
+                skillLangTitle: "Lenguajes",
+                skillFrontTitle: "Frontend",
+                skillBackTitle: "Backend & Datos",
+                skillToolsTitle: "Herramientas & IA",
+                skillSoftTitle: "Habilidades Blandas",
+                soft1: "Trabajo en equipo",
+                soft2: "Resolución de problemas",
+                soft3: "Adaptabilidad",
+                soft4: "Aprendizaje continuo",
+                soft5: "Resiliencia",
+                nextChapHint: "Siguiente Capítulo →",
+                p3Chap: "Capítulo III • Proyecto 01",
+                p3Badge: "Residencia Profesional • 2024 - 2025",
+                p3Title: "SaaS — Sistema de Gestión de Lavandería",
+                p3Desc: "Desarrollo completo de una plataforma SaaS para la administración de una lavandería: gestión de pedidos, clientes, pagos y reportes. Arquitectura escalable con autenticación, roles de usuario y panel de administración.",
+                p3ArchTitle: "Arquitectura y Módulos",
+                p3Feat1: "<strong>Autenticación y Roles de Usuario:</strong> Control de acceso granular para administradores y personal operativo.",
+                p3Feat2: "<strong>Gestión Integral de Pedidos y Pagos:</strong> Seguimiento de órdenes, estados de servicio, clientes y reportes financieros.",
+                p3Feat3: "<strong>Panel Administrativo Escalable:</strong> Base de datos relacional en PostgreSQL y APIs en Node.js con métricas en tiempo real.",
+                prevPageHint: "← Página Anterior",
+                p4Chap: "Capítulo IV • Proyecto 02",
+                p4Badge: "Videojuego de Plataformas • 2023 - 2024",
+                p4Title: "Jaguar Saltarín — Videojuego de Plataformas",
+                p4Desc: "Videojuego de aventura y acción desarrollado en Godot con arte original e integración de audio personalizado, combinando mecánicas dinámicas en un entorno interactivo. Reconocido en competencias escolares por su diseño y jugabilidad.",
+                p4Card1Title: "Jugabilidad & Plataformas",
+                p4Card1Desc: "Físicas responsivas en Godot Engine, diseño de niveles desafiantes, enemigos dinámicos y controles pulidos.",
+                p4Card2Title: "Arte & Audio Original",
+                p4Card2Desc: "Ilustración y sprites creados desde cero en ibisPaintX junto con efectos de sonido y música editados en Audacity.",
+                p4AwardNote: "<strong>Distinción Académica:</strong> Reconocido en competencias escolares por su diseño visual, creatividad y experiencia de juego.",
+                moreProjectsHint: "Más Proyectos →",
+                p5Chap: "Capítulo V • Ecosistema",
+                p5HeaderRight: "Web, IA & Móvil",
+                p5Title: "Más Proyectos",
+                projEcomTitle: "Gleam Gallery — Ecommerce",
+                projEcomDesc: "Plataforma de comercio electrónico con catálogo de productos, carrito de compras, proceso de pago, gestión eficiente de inventario e integración con IA para recomendaciones.",
+                projPortTitle: "Portafolio Web Personal con IA",
+                projPortDesc: "Sitio web profesional responsivo con integración de IA para generación automática de descripciones de proyectos, secciones de habilidades, proyectos y contacto.",
+                projAppTitle: "Aplicación Móvil de Ventas",
+                projAppDesc: "Ecommerce app desarrollada con Flutter que permite a los usuarios comprar y vender productos de manera sencilla y rápida con modelos de visión por computadora y ML.",
+                p6HeaderLeft: "Conectemos",
+                p6Chap: "Capítulo VI • Contacto",
+                p6Title: "Contacto Directo",
+                p6Sub: "¿Tienes un proyecto web, sistema SaaS, solución con IA o videojuego? Escríbeme directo a WhatsApp o correo.",
+                waCardTitle: "Chatear directo por WhatsApp",
+                waCardBtn: "Abrir",
+                emailCardLabel: "Correo Electrónico",
+                btnCopyMail: "Copiar",
+                btnCopiedMail: "¡Copiado!",
+                formNameLabel: "Tu Nombre",
+                formNamePh: "Ej. Ana López",
+                formEmailLabel: "Correo o Empresa",
+                formEmailPh: "ana@empresa.com",
+                formSubjectLabel: "Asunto / Proyecto",
+                opt1: "Desarrollo Web / Sistema SaaS",
+                opt2: "Ciencia de Datos / Solución con IA",
+                opt3: "Desarrollo de Videojuego Indie",
+                opt4: "Otro Mensaje",
+                formMsgLabel: "Mensaje",
+                formMsgPh: "Cuéntame sobre tu idea, tiempos y objetivos...",
+                formSubmitBtn: "Enviar Mensaje por WhatsApp",
+                formSendingBtn: "Abriendo WhatsApp...",
+                formFeedbackText: "¡Listo! Se abrió WhatsApp en una nueva pestaña con tu mensaje preparado.",
+                closeBookHint: "Cerrar Libro →",
+                backEndTag: "Fin de la Edición",
+                backThanks: "Gracias por leer",
+                backQuote: '"Ingeniería de software, ciencia de datos y creatividad digital al servicio de ideas reales."',
+                backQuickNav: "Acceso Rápido",
+                backNav1: "• Perfil & Educación",
+                backNav2: "• Habilidades",
+                backNav3: "• SaaS Lavandería",
+                backNav4: "• Jaguar Saltarín",
+                backNav5: "• Más Proyectos",
+                backNav6: "• Contacto",
+                backReturnBtn: "Volver a la Portada",
+                backCopyright: "© 2026 José Fernando García Quintero • Todos los derechos reservados",
+                navPrev: "Anterior",
+                navNext: "Siguiente",
+                spreads: [
+                    { title: "Portada", sub: "Tapa Dura • Currículum & Obras" },
+                    { title: "Págs. 01 — 02", sub: "Acerca de Mí & Habilidades" },
+                    { title: "Págs. 03 — 04", sub: "SaaS Lavandería & Jaguar Saltarín" },
+                    { title: "Págs. 05 — 06", sub: "Más Proyectos & Contacto" },
+                    { title: "Contraportada", sub: "Fin de la Edición" }
+                ],
+                waTemplate: (name, contactInfo, subject, message) =>
+                    `Hola José Fernando, te contacto desde tu Portafolio Profesional.\n\n*Nombre:* ${name}\n*Contacto/Empresa:* ${contactInfo}\n*Interés:* ${subject}\n*Mensaje:* ${message}`
+            },
+            en: {
+                headerSubtitle: "2026 Editorial Portfolio",
+                tabCover: "Cover",
+                tabAbout: "Ch. I — About & Education",
+                tabSkills: "Ch. II — Skills",
+                tabLaundry: "Ch. III — Laundry SaaS",
+                tabJaguar: "Ch. IV — Jaguar Saltarín",
+                tabMore: "Ch. V — More Projects",
+                tabContact: "Ch. VI — Contact",
+                coverEdition: "Resume & Works",
+                coverLangs: "Native Spanish · English B1",
+                coverBrand: "PROFESSIONAL PORTFOLIO",
+                coverRole: "Informatics Engineer | Full-Stack Developer & Data Specialist",
+                coverAwardTitle: '"Tu Videojuego SACMEX" Contest',
+                coverAwardSub: "Featured Participation · Mexico City 2018",
+                coverOpenBtn: "Open Portfolio",
+                coverHint: "Click the cover to flip pages",
+                p1Chap: "Chapter I • Profile",
+                p1Title: "About Me",
+                p1Sub: "Informatics Engineer | Full-Stack Developer & Data Specialist",
+                p1Bio: "Informatics Engineer graduated from Instituto Tecnológico de Colima, with complementary training in Data Science. I build Full-Stack web solutions using modern technologies such as Next.js, React, and Python. Passionate about creating functional and engaging digital products, with experience in e-commerce, SaaS, and video game development. Committed to continuous learning and applying Artificial Intelligence to real-world projects.",
+                p1EduTitle: "Academic Background",
+                edu1Title: "B.S. in Informatics Engineering",
+                edu1Inst: "Instituto Tecnológico de Colima",
+                edu2Title: "Diploma in Data Science",
+                edu2Inst: "TecNM Aguascalientes Campus",
+                edu3Title: "Diploma in Quantum Physics",
+                edu3Date: "2025 - Present",
+                edu3Inst: "TecNM Instituto Tecnológico de Mérida",
+                p1AwardLabel: "Recognition",
+                p1AwardName: '"Tu Videojuego SACMEX" Contest',
+                p1AwardDetail: "Featured Participation · Mexico City 2018",
+                p1LangLabel: "Languages",
+                p1LangEs: "Spanish — Native",
+                p1LangEn: "English — B1 (Intermediate)",
+                prevCoverHint: "← Back to Cover",
+                p2HeaderLeft: "Competencies",
+                p2Chap: "Chapter II • Skills",
+                p2Title: "Technical & Soft Skills",
+                p2Sub: "Multidisciplinary stack focused on Full-Stack development, Data Science, AI, and Game Dev.",
+                skillLangTitle: "Languages",
+                skillFrontTitle: "Frontend",
+                skillBackTitle: "Backend & Data",
+                skillToolsTitle: "Tools & AI",
+                skillSoftTitle: "Soft Skills",
+                soft1: "Teamwork",
+                soft2: "Problem Solving",
+                soft3: "Adaptability",
+                soft4: "Continuous Learning",
+                soft5: "Resilience",
+                nextChapHint: "Next Chapter →",
+                p3Chap: "Chapter III • Project 01",
+                p3Badge: "Professional Residency • 2024 - 2025",
+                p3Title: "SaaS — Laundry Management System",
+                p3Desc: "End-to-end development of a SaaS platform for laundry business administration: order management, customers, payments, and reporting. Scalable architecture featuring authentication, user roles, and an admin dashboard.",
+                p3ArchTitle: "Architecture & Modules",
+                p3Feat1: "<strong>Authentication & User Roles:</strong> Granular access control for administrators and operational staff.",
+                p3Feat2: "<strong>Comprehensive Orders & Payments:</strong> Order tracking, service statuses, customer accounts, and financial reports.",
+                p3Feat3: "<strong>Scalable Admin Panel:</strong> Relational database powered by PostgreSQL and Node.js APIs with real-time metrics.",
+                prevPageHint: "← Previous Page",
+                p4Chap: "Chapter IV • Project 02",
+                p4Badge: "Platformer Video Game • 2023 - 2024",
+                p4Title: "Jaguar Saltarín — Platformer Video Game",
+                p4Desc: "Action-adventure platformer developed in Godot featuring original artwork and custom audio integration, combining dynamic mechanics in an interactive environment. Recognized in academic competitions for its design and gameplay.",
+                p4Card1Title: "Gameplay & Platforming",
+                p4Card1Desc: "Responsive physics in Godot Engine, challenging level design, dynamic enemies, and polished controls.",
+                p4Card2Title: "Original Art & Audio",
+                p4Card2Desc: "Illustrations and sprites crafted from scratch in ibisPaintX paired with custom sound effects and music in Audacity.",
+                p4AwardNote: "<strong>Academic Distinction:</strong> Recognized in school competitions for its visual design, creativity, and gameplay experience.",
+                moreProjectsHint: "More Projects →",
+                p5Chap: "Chapter V • Ecosystem",
+                p5HeaderRight: "Web, AI & Mobile",
+                p5Title: "More Projects",
+                projEcomTitle: "Gleam Gallery — E-Commerce",
+                projEcomDesc: "E-commerce platform featuring product catalog, shopping cart, checkout flow, efficient inventory management, and AI-powered product recommendations.",
+                projPortTitle: "Personal Web Portfolio with AI",
+                projPortDesc: "Responsive professional website integrating AI for automatic generation of project descriptions, alongside skills, projects, and contact sections.",
+                projAppTitle: "Mobile Sales Application",
+                projAppDesc: "E-commerce mobile app built with Flutter allowing users to buy and sell products easily and quickly with computer vision and ML models.",
+                p6HeaderLeft: "Let's Connect",
+                p6Chap: "Chapter VI • Contact",
+                p6Title: "Direct Contact",
+                p6Sub: "Have a web project, SaaS platform, AI solution, or game idea? Reach out directly via WhatsApp or email.",
+                waCardTitle: "Chat directly on WhatsApp",
+                waCardBtn: "Open",
+                emailCardLabel: "Email Address",
+                btnCopyMail: "Copy",
+                btnCopiedMail: "Copied!",
+                formNameLabel: "Your Name",
+                formNamePh: "e.g. Jane Doe",
+                formEmailLabel: "Email or Company",
+                formEmailPh: "jane@company.com",
+                formSubjectLabel: "Subject / Project",
+                opt1: "Web Development / SaaS System",
+                opt2: "Data Science / AI Solution",
+                opt3: "Indie Game Development",
+                opt4: "Other Inquiry",
+                formMsgLabel: "Message",
+                formMsgPh: "Tell me about your idea, timeline, and goals...",
+                formSubmitBtn: "Send Message via WhatsApp",
+                formSendingBtn: "Opening WhatsApp...",
+                formFeedbackText: "Done! WhatsApp opened in a new tab with your pre-filled message.",
+                closeBookHint: "Close Book →",
+                backEndTag: "End of Edition",
+                backThanks: "Thank you for reading",
+                backQuote: '"Software engineering, data science, and digital creativity at the service of real-world ideas."',
+                backQuickNav: "Quick Access",
+                backNav1: "• Profile & Education",
+                backNav2: "• Skills",
+                backNav3: "• Laundry SaaS",
+                backNav4: "• Jaguar Saltarín",
+                backNav5: "• More Projects",
+                backNav6: "• Contact",
+                backReturnBtn: "Back to Cover",
+                backCopyright: "© 2026 José Fernando García Quintero • All rights reserved",
+                navPrev: "Previous",
+                navNext: "Next",
+                spreads: [
+                    { title: "Cover", sub: "Hardcover • Resume & Works" },
+                    { title: "Pages 01 — 02", sub: "About Me & Skills" },
+                    { title: "Pages 03 — 04", sub: "Laundry SaaS & Jaguar Saltarín" },
+                    { title: "Pages 05 — 06", sub: "More Projects & Contact" },
+                    { title: "Back Cover", sub: "End of Edition" }
+                ],
+                waTemplate: (name, contactInfo, subject, message) =>
+                    `Hi José Fernando, I'm reaching out from your Professional Portfolio.\n\n*Name:* ${name}\n*Contact/Company:* ${contactInfo}\n*Interest:* ${subject}\n*Message:* ${message}`
+            }
+        };
+
+        let currentLang = 'es';
+
+        /**
+         * Aplica el idioma seleccionado ('es' o 'en') a toda la UI, placeholders y textos
+         */
+        function setLanguage(lang) {
+            currentLang = lang;
+            document.documentElement.lang = lang;
+            const dict = i18n[lang];
+
+            // Actualizar estilo visual del botón ES | EN
+            const badgeEs = document.getElementById('langBadgeEs');
+            const badgeEn = document.getElementById('langBadgeEn');
+            if (lang === 'es') {
+                badgeEs.className = 'text-amber-300 underline decoration-amber-400 decoration-2 underline-offset-4 transition-colors';
+                badgeEn.className = 'text-stone-400 transition-colors';
+            } else {
+                badgeEn.className = 'text-amber-300 underline decoration-amber-400 decoration-2 underline-offset-4 transition-colors';
+                badgeEs.className = 'text-stone-400 transition-colors';
+            }
+
+            // Traducir todos los elementos con atributo data-i18n
+            document.querySelectorAll('[data-i18n]').forEach((el) => {
+                const key = el.getAttribute('data-i18n');
+                if (dict[key] !== undefined) {
+                    el.innerHTML = dict[key];
+                }
+            });
+
+            // Traducir placeholders del formulario
+            document.getElementById('contactName').placeholder = dict.formNamePh;
+            document.getElementById('contactEmail').placeholder = dict.formEmailPh;
+            document.getElementById('contactMessage').placeholder = dict.formMsgPh;
+
+            // Actualizar indicador inferior de página actual
+            updateUI();
+        }
+
+        document.getElementById('langToggleBtn').addEventListener('click', () => {
+            setLanguage(currentLang === 'es' ? 'en' : 'es');
+        });
+
+        /**
+         * Controlador del Libro Interactivo 3D
+         */
+        const sheets = Array.from(document.querySelectorAll('.sheet'));
+        const totalSheets = sheets.length; // 4 hojas físicas
+        let currentSpread = 0; // 0 a 4
+
+        const bookStage = document.getElementById('bookStage');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const pageIndicatorTitle = document.getElementById('pageIndicatorTitle');
+        const pageIndicatorSub = document.getElementById('pageIndicatorSub');
+        const bookmarkTabs = document.querySelectorAll('.bookmark-tab');
+        const readingModeBtn = document.getElementById('readingModeBtn');
+        const readingModeIcon = document.getElementById('readingModeIcon');
+
+        function updateSheetStacking() {
+            sheets.forEach((sheet, idx) => {
+                if (idx < currentSpread) {
+                    sheet.classList.add('flipped');
+                    sheet.style.zIndex = idx + 1;
+                } else {
+                    sheet.classList.remove('flipped');
+                    sheet.style.zIndex = totalSheets - idx;
+                }
+            });
+        }
+
+        function updateUI() {
+            bookStage.classList.remove('state-closed-front', 'state-closed-back');
+            if (currentSpread === 0) {
+                bookStage.classList.add('state-closed-front');
+            } else if (currentSpread === totalSheets) {
+                bookStage.classList.add('state-closed-back');
+            }
+
+            prevBtn.disabled = currentSpread === 0;
+            nextBtn.disabled = currentSpread === totalSheets;
+
+            const meta = i18n[currentLang].spreads[currentSpread];
+            pageIndicatorTitle.textContent = meta.title;
+            pageIndicatorSub.textContent = meta.sub;
+
+            bookmarkTabs.forEach((tab) => {
+                const target = parseInt(tab.getAttribute('data-target-spread'), 10);
+                if (target === currentSpread) {
+                    tab.classList.add('active');
+                } else {
+                    tab.classList.remove('active');
+                }
+            });
+        }
+
+        function goToSpread(targetSpread) {
+            if (targetSpread < 0 || targetSpread > totalSheets || targetSpread === currentSpread) return;
+
+            const step = targetSpread > currentSpread ? 1 : -1;
+
+            function stepTurn() {
+                if (currentSpread === targetSpread) return;
+
+                const sheetIndexToMove = step === 1 ? currentSpread : currentSpread - 1;
+                const movingSheet = sheets[sheetIndexToMove];
+
+                movingSheet.style.zIndex = totalSheets + 10;
+
+                currentSpread += step;
+                if (step === 1) {
+                    movingSheet.classList.add('flipped');
+                } else {
+                    movingSheet.classList.remove('flipped');
+                }
+
+                updateUI();
+
+                setTimeout(() => {
+                    updateSheetStacking();
+                }, 420);
+
+                if (currentSpread !== targetSpread) {
+                    setTimeout(stepTurn, 220);
+                }
+            }
+
+            stepTurn();
+        }
+
+        function nextSpread() {
+            if (currentSpread < totalSheets) {
+                goToSpread(currentSpread + 1);
+            }
+        }
+
+        function prevSpread() {
+            if (currentSpread > 0) {
+                goToSpread(currentSpread - 1);
+            }
+        }
+
+        sheets.forEach((sheet) => {
+            const frontFace = sheet.querySelector('.face-front');
+            const backFace = sheet.querySelector('.face-back');
+
+            frontFace.addEventListener('click', (e) => {
+                if (e.target.closest('.interactive-zone')) return;
+                nextSpread();
+            });
+
+            backFace.addEventListener('click', (e) => {
+                if (e.target.closest('.interactive-zone')) return;
+                prevSpread();
+            });
+        });
+
+        prevBtn.addEventListener('click', prevSpread);
+        nextBtn.addEventListener('click', nextSpread);
+
+        bookmarkTabs.forEach((tab) => {
+            tab.addEventListener('click', () => {
+                const target = parseInt(tab.getAttribute('data-target-spread'), 10);
+                goToSpread(target);
+            });
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+
+            if (e.key === 'ArrowRight') {
+                nextSpread();
+            } else if (e.key === 'ArrowLeft') {
+                prevSpread();
+            }
+        });
+
+        let touchStartX = 0;
+        let touchEndX = 0;
+
+        const sceneWrapper = document.getElementById('sceneWrapper');
+        sceneWrapper.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+
+        sceneWrapper.addEventListener('touchend', (e) => {
+            touchEndX = e.changedTouches[0].screenX;
+            const deltaX = touchEndX - touchStartX;
+            if (Math.abs(deltaX) > 45) {
+                if (deltaX < 0) {
+                    nextSpread();
+                } else {
+                    prevSpread();
+                }
+            }
+        }, { passive: true });
+
+        readingModeBtn.addEventListener('click', () => {
+            document.body.classList.toggle('reading-mode');
+            const isReading = document.body.classList.contains('reading-mode');
+            readingModeIcon.className = isReading ? 'ph ph-corners-in text-base' : 'ph ph-corners-out text-base';
+        });
+
+        // ======================================================================
+        // COPIAR CORREO EN UN CLIC Y FORMULARIO CONECTADO A WHATSAPP
+        // ======================================================================
+        function copyEmail(targetLabelId) {
+            const email = "garciaquintero00@gmail.com";
+            const tempInput = document.createElement("input");
+            tempInput.value = email;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand("copy");
+            document.body.removeChild(tempInput);
+
+            const label = document.getElementById(targetLabelId || 'copyEmailLabel');
+            if (!label) return;
+            const originalText = targetLabelId === 'headerCopyLabel' ? email : i18n[currentLang].btnCopyMail;
+            label.textContent = i18n[currentLang].btnCopiedMail;
+            setTimeout(() => {
+                label.textContent = originalText;
+            }, 2000);
+        }
+
+        const contactForm = document.getElementById('contactForm');
+        const formFeedback = document.getElementById('formFeedback');
+        const submitBtn = document.getElementById('submitBtn');
+
+        contactForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const dict = i18n[currentLang];
+            const name = document.getElementById('contactName').value.trim();
+            const contactInfo = document.getElementById('contactEmail').value.trim();
+            const subjectSelect = document.getElementById('contactSubject');
+            const subjectText = subjectSelect.options[subjectSelect.selectedIndex].text;
+            const message = document.getElementById('contactMessage').value.trim();
+
+            const formattedText = dict.waTemplate(name, contactInfo, subjectText, message);
+            const whatsappUrl = `https://api.whatsapp.com/send/?phone=5213122193244&text=${encodeURIComponent(formattedText)}&type=phone_number&app_absent=0`;
+
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="ph ph-spinner animate-spin text-base"></i> <span>${dict.formSendingBtn}</span>`;
+
+            window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
+
+            setTimeout(() => {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="ph-fill ph-whatsapp-logo text-base"></i> <span id="submitBtnText" data-i18n="formSubmitBtn">${dict.formSubmitBtn}</span>`;
+                formFeedback.classList.remove('hidden');
+                contactForm.reset();
+
+                setTimeout(() => {
+                    formFeedback.classList.add('hidden');
+                }, 6000);
+            }, 400);
+        });
+
+        // Inicialización al cargar
+        updateSheetStacking();
+        setLanguage('es');
+    </script>
+</body>
+</html>
